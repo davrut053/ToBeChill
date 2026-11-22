@@ -1,0 +1,375 @@
+{
+  "blocco1": {
+    "input": {
+      "probabilita_dopo_softmax": [
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0
+      ],
+      "filtro": "prima acquisizione",
+      "classe_indice_4": "anger"
+    },
+    "atteso": {
+      "schema_version": "1.1",
+      "sequence_id": 1,
+      "capture_timestamp_unix_ms": 1800000000000,
+      "sent_timestamp_unix_ms": 1800000000000,
+      "tracking_valid": true,
+      "metrics_valid": true,
+      "quality_flag": "ok",
+      "valence": -0.7,
+      "arousal": 0.7,
+      "altered_state_score": 0.98,
+      "dominant_expression": "anger",
+      "max_model_probability": 1.0
+    },
+    "successivo_senza_volto": {
+      "schema_version": "1.1",
+      "sequence_id": 2,
+      "capture_timestamp_unix_ms": 1800000000100,
+      "sent_timestamp_unix_ms": 1800000000100,
+      "tracking_valid": false,
+      "metrics_valid": false,
+      "quality_flag": "face_missing",
+      "valence": null,
+      "arousal": null,
+      "altered_state_score": null,
+      "dominant_expression": null,
+      "max_model_probability": null
+    }
+  },
+  "blocco2": {
+    "inizio_ms": 1800000000000,
+    "contesto": "consenso attivo, nessuna scena caricata, nessuna esclusione",
+    "ingressi": [
+      {
+        "tempo_ms": 1800000000000,
+        "pacchetto": {
+          "schema_version": "1.1",
+          "sequence_id": 1,
+          "capture_timestamp_unix_ms": 1800000000000,
+          "sent_timestamp_unix_ms": 1800000000000,
+          "tracking_valid": true,
+          "metrics_valid": true,
+          "quality_flag": "ok",
+          "valence": -0.7,
+          "arousal": 0.7,
+          "altered_state_score": 0.98,
+          "dominant_expression": "anger",
+          "max_model_probability": 1.0
+        }
+      },
+      {
+        "tempo_ms": 1800000000100,
+        "pacchetto": {
+          "schema_version": "1.1",
+          "sequence_id": 2,
+          "capture_timestamp_unix_ms": 1800000000100,
+          "sent_timestamp_unix_ms": 1800000000100,
+          "tracking_valid": true,
+          "metrics_valid": true,
+          "quality_flag": "ok",
+          "valence": -0.7,
+          "arousal": 0.7,
+          "altered_state_score": 0.98,
+          "dominant_expression": "anger",
+          "max_model_probability": 1.0
+        }
+      },
+      {
+        "tempo_ms": 1800000000200,
+        "pacchetto": {
+          "schema_version": "1.1",
+          "sequence_id": 3,
+          "capture_timestamp_unix_ms": 1800000000200,
+          "sent_timestamp_unix_ms": 1800000000200,
+          "tracking_valid": true,
+          "metrics_valid": true,
+          "quality_flag": "ok",
+          "valence": -0.7,
+          "arousal": 0.7,
+          "altered_state_score": 0.98,
+          "dominant_expression": "anger",
+          "max_model_probability": 1.0
+        }
+      },
+      {
+        "tempo_ms": 1800000000300,
+        "pacchetto": {
+          "schema_version": "1.1",
+          "sequence_id": 4,
+          "capture_timestamp_unix_ms": 1800000000300,
+          "sent_timestamp_unix_ms": 1800000000300,
+          "tracking_valid": true,
+          "metrics_valid": true,
+          "quality_flag": "ok",
+          "valence": -0.7,
+          "arousal": 0.7,
+          "altered_state_score": 0.98,
+          "dominant_expression": "anger",
+          "max_model_probability": 1.0
+        }
+      },
+      {
+        "tempo_ms": 1800000000400,
+        "pacchetto": {
+          "schema_version": "1.1",
+          "sequence_id": 5,
+          "capture_timestamp_unix_ms": 1800000000400,
+          "sent_timestamp_unix_ms": 1800000000400,
+          "tracking_valid": true,
+          "metrics_valid": true,
+          "quality_flag": "ok",
+          "valence": -0.7,
+          "arousal": 0.7,
+          "altered_state_score": 0.98,
+          "dominant_expression": "anger",
+          "max_model_probability": 1.0
+        }
+      },
+      {
+        "tempo_ms": 1800000000500,
+        "pacchetto": {
+          "schema_version": "1.1",
+          "sequence_id": 6,
+          "capture_timestamp_unix_ms": 1800000000500,
+          "sent_timestamp_unix_ms": 1800000000500,
+          "tracking_valid": true,
+          "metrics_valid": true,
+          "quality_flag": "ok",
+          "valence": -0.7,
+          "arousal": 0.7,
+          "altered_state_score": 0.98,
+          "dominant_expression": "anger",
+          "max_model_probability": 1.0
+        }
+      },
+      {
+        "tempo_ms": 1800000000600,
+        "pacchetto": {
+          "schema_version": "1.1",
+          "sequence_id": 7,
+          "capture_timestamp_unix_ms": 1800000000600,
+          "sent_timestamp_unix_ms": 1800000000600,
+          "tracking_valid": true,
+          "metrics_valid": true,
+          "quality_flag": "ok",
+          "valence": -0.7,
+          "arousal": 0.7,
+          "altered_state_score": 0.98,
+          "dominant_expression": "anger",
+          "max_model_probability": 1.0
+        }
+      },
+      {
+        "tempo_ms": 1800000000700,
+        "pacchetto": {
+          "schema_version": "1.1",
+          "sequence_id": 8,
+          "capture_timestamp_unix_ms": 1800000000700,
+          "sent_timestamp_unix_ms": 1800000000700,
+          "tracking_valid": true,
+          "metrics_valid": true,
+          "quality_flag": "ok",
+          "valence": -0.7,
+          "arousal": 0.7,
+          "altered_state_score": 0.98,
+          "dominant_expression": "anger",
+          "max_model_probability": 1.0
+        }
+      },
+      {
+        "tempo_ms": 1800000000800,
+        "pacchetto": {
+          "schema_version": "1.1",
+          "sequence_id": 9,
+          "capture_timestamp_unix_ms": 1800000000800,
+          "sent_timestamp_unix_ms": 1800000000800,
+          "tracking_valid": true,
+          "metrics_valid": true,
+          "quality_flag": "ok",
+          "valence": -0.7,
+          "arousal": 0.7,
+          "altered_state_score": 0.98,
+          "dominant_expression": "anger",
+          "max_model_probability": 1.0
+        }
+      },
+      {
+        "tempo_ms": 1800000000900,
+        "pacchetto": {
+          "schema_version": "1.1",
+          "sequence_id": 10,
+          "capture_timestamp_unix_ms": 1800000000900,
+          "sent_timestamp_unix_ms": 1800000000900,
+          "tracking_valid": true,
+          "metrics_valid": true,
+          "quality_flag": "ok",
+          "valence": -0.7,
+          "arousal": 0.7,
+          "altered_state_score": 0.98,
+          "dominant_expression": "anger",
+          "max_model_probability": 1.0
+        }
+      },
+      {
+        "tempo_ms": 1800000001000,
+        "pacchetto": {
+          "schema_version": "1.1",
+          "sequence_id": 11,
+          "capture_timestamp_unix_ms": 1800000001000,
+          "sent_timestamp_unix_ms": 1800000001000,
+          "tracking_valid": true,
+          "metrics_valid": true,
+          "quality_flag": "ok",
+          "valence": -0.7,
+          "arousal": 0.7,
+          "altered_state_score": 0.98,
+          "dominant_expression": "anger",
+          "max_model_probability": 1.0
+        }
+      }
+    ],
+    "atteso_a_900ms": "zero proposte",
+    "atteso_a_1000ms": {
+      "metodo": "Proposta",
+      "args": [
+        1,
+        "foresta",
+        "alta_persistente"
+      ]
+    },
+    "poi": {
+      "metodo": "Accetta",
+      "args": [
+        1
+      ]
+    },
+    "atteso": {
+      "metodo": "EntraScena",
+      "args": [
+        "foresta"
+      ]
+    },
+    "senza_nuovi_frame_a_1501ms": {
+      "metodo": "SospendiAutomatico",
+      "args": []
+    }
+  },
+  "blocco3": {
+    "input": {
+      "metodo": "Proposta",
+      "args": [
+        7,
+        "foresta",
+        "alta_persistente"
+      ]
+    },
+    "click_ignora_atteso": {
+      "metodo": "Ignora",
+      "args": [
+        7
+      ]
+    },
+    "click_accetta_in_prova_separata_atteso": {
+      "metodo": "Accetta",
+      "args": [
+        7
+      ]
+    },
+    "consenso_rifiutato": "0 avvii del processo, menu manuale disponibile",
+    "input_registro": {
+      "metodo": "ModificaApplicata",
+      "args": [
+        1800000000000,
+        "foresta",
+        "luminosita",
+        1,
+        0.6,
+        "manuale",
+        "slider",
+        "completata",
+        null
+      ]
+    },
+    "campi_AI_salvati": {
+      "V": null,
+      "A": null,
+      "S": null
+    }
+  },
+  "blocco4": {
+    "scena": "foresta",
+    "iniziale": {
+      "luminosita": 1,
+      "saturazione": 1,
+      "volume_secondario": 1,
+      "velocita_animazioni": 1
+    },
+    "profilo_minimo_di_test": {
+      "luminosita": 1,
+      "saturazione": 1,
+      "volume_secondario": 0.4,
+      "velocita_animazioni": 1
+    },
+    "a_0ms": {
+      "metodo": "ApplicaProfilo",
+      "args": [
+        "foresta",
+        "minimo",
+        6,
+        {
+          "schema_version": "1.1",
+          "sequence_id": 1,
+          "capture_timestamp_unix_ms": 1800000000000,
+          "sent_timestamp_unix_ms": 1800000000000,
+          "tracking_valid": true,
+          "metrics_valid": true,
+          "quality_flag": "ok",
+          "valence": -0.7,
+          "arousal": 0.7,
+          "altered_state_score": 0.98,
+          "dominant_expression": "anger",
+          "max_model_probability": 1.0
+        }
+      ]
+    },
+    "a_3000ms": {
+      "metodo": "SospendiAutomatico",
+      "args": []
+    },
+    "evento_atteso": {
+      "metodo": "ModificaApplicata",
+      "args": [
+        1800000003000,
+        "foresta",
+        "volume_secondario",
+        1,
+        0.7,
+        "automatica",
+        "segnale_perso",
+        "interrotta",
+        {
+          "schema_version": "1.1",
+          "sequence_id": 1,
+          "capture_timestamp_unix_ms": 1800000000000,
+          "sent_timestamp_unix_ms": 1800000000000,
+          "tracking_valid": true,
+          "metrics_valid": true,
+          "quality_flag": "ok",
+          "valence": -0.7,
+          "arousal": 0.7,
+          "altered_state_score": 0.98,
+          "dominant_expression": "anger",
+          "max_model_probability": 1.0
+        }
+      ]
+    },
+    "volume_a_6000ms": 0.7
+  }
+}

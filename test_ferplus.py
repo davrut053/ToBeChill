@@ -1,12 +1,17 @@
 """ToBeChill: classificazione FERPlus sui ritagli validi della webcam."""
+import argparse
 import json
+import socket
+import sys
+from queue import Empty
 from threading import Event, Lock, Thread
 from time import monotonic, time_ns
 
 import cv2
 import numpy as np
 
-from test_preprocessing import MODELLO, disegna_volto, prepara_volto
+from test_preprocessing import MODELLO, analizza_frame
+from test_webcam import Acquisizione, consenso_locale, crea_rilevatore
 
 MODELLO_FERPLUS = MODELLO.with_name("emotion-ferplus-8.onnx")
 CLASSI = ("neutral", "happiness", "surprise", "sadness",
@@ -141,12 +146,15 @@ def crea_messaggio(sequence_id, acquisizione_ms, emissione_ms, numero_volti,
     return json.dumps(messaggio, separators=(",", ":"), allow_nan=False)
 
 
-class UscitaTerminale(Thread):
+class UscitaUDP(Thread):
     """Pubblica una fotografia dello stato, indipendentemente dai tempi di OpenCV."""
 
-    def __init__(self):
+    def __init__(self, indirizzo, stop, terminale):
         super().__init__(daemon=True)
-        self.stop_event = Event()
+        self.indirizzo = indirizzo
+        self.terminale = terminale
+        self.errore = None
+        self.stop_event = stop
         self.lock = Lock()
         self.campione = (None, None, 0, False, None)
 
@@ -155,79 +163,97 @@ class UscitaTerminale(Thread):
             self.campione = (tempo, timestamp, numero, valido, metriche)
 
     def run(self):
+        try:
+            with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as sock:
+                self.trasmetti(sock)
+        except OSError as errore:
+            self.errore = errore
+            self.stop_event.set()
+
+    def trasmetti(self, sock):
         sequenza = 0
-        scadenza = monotonic()
+        scadenza = prossima_stampa = monotonic()
         while not self.stop_event.is_set():
             with self.lock:
                 tempo, timestamp, numero, valido, metriche = self.campione
+            ora = monotonic()
             sequenza += 1
-            obsoleto = tempo is not None and monotonic() - tempo > SCADENZA_S
-            print(crea_messaggio(sequenza, timestamp, time_ns() // 1_000_000,
-                                 numero, valido, metriche, obsoleto), end="\n\n", flush=True)
-            scadenza += INTERVALLO_OUTPUT_S
-            if scadenza <= monotonic():
-                scadenza = monotonic() + INTERVALLO_OUTPUT_S
+            dati = crea_messaggio(sequenza, timestamp, time_ns() // 1_000_000,
+                                  numero, valido, metriche,
+                                  tempo is not None and ora - tempo > SCADENZA_S)
+            sock.sendto(dati.encode("utf-8"), self.indirizzo)
+            if self.terminale and ora >= prossima_stampa:
+                print(dati, end="\n\n", flush=True)
+                prossima_stampa += INTERVALLO_OUTPUT_S
+                if prossima_stampa <= ora:
+                    prossima_stampa = ora + INTERVALLO_OUTPUT_S
+            scadenza += 0.1
+            if scadenza <= ora:
+                scadenza = ora + 0.1
             self.stop_event.wait(max(0.0, scadenza - monotonic()))
 
 
+def ascolta_arresto(stop):
+    for riga in sys.stdin:
+        if riga.strip().upper() == "STOP":
+            break
+    stop.set()  # Anche la chiusura della pipe da parte di Unity termina la sessione.
+
+
 def main():
-    if input("Autorizzi ToBeChill a usare la webcam? [s/n] ").strip().lower() != "s":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--unity", action="store_true", help="Consenso già raccolto dalla GUI")
+    parser.add_argument("--host", choices=["127.0.0.1"], default="127.0.0.1")
+    parser.add_argument("--port", type=int, default=5055)
+    parser.add_argument("--camera", type=int, default=0)
+    args = parser.parse_args()
+    if not 1 <= args.port <= 65535 or args.camera < 0:
+        parser.error("Porta o indice webcam fuori intervallo.")
+    if not args.unity and not consenso_locale():
         print("Webcam disattivata.")
-        return
+        return 0
     if not MODELLO.is_file():
-        print(f"Modello mancante: {MODELLO}")
-        return
+        print(f"Modello mancante: {MODELLO}", file=sys.stderr)
+        return 1
 
     if not MODELLO_FERPLUS.is_file():
-        print(f"Modello FERPlus mancante: {MODELLO_FERPLUS}")
-        return
+        print(f"Modello FERPlus mancante: {MODELLO_FERPLUS}", file=sys.stderr)
+        return 1
     try:
         rete = cv2.dnn.readNetFromONNX(str(MODELLO_FERPLUS))
     except cv2.error as errore:
-        print(f"Impossibile caricare FERPlus. Controlla il download: {errore}")
-        return
+        print(f"Impossibile caricare FERPlus. Controlla il download: {errore}", file=sys.stderr)
+        return 1
 
-    rilevatore = cv2.FaceDetectorYN.create(str(MODELLO), "", (640, 480), 0.9)
-    uscita = UscitaTerminale()
-    webcam = cv2.VideoCapture(0)
+    rilevatore = crea_rilevatore()
+    stop = Event()
+    acquisizione = Acquisizione(args.camera, stop)
+    uscita = UscitaUDP((args.host, args.port), stop, terminale=not args.unity)
+    calcolatore = CalcolatoreVAS()
+    if args.unity:
+        Thread(target=ascolta_arresto, args=(stop,), daemon=True).start()
+    else:
+        print("Webcam attiva senza anteprima. Premi Ctrl+C nel terminale per terminare.")
     try:
-        if not webcam.isOpened():
-            print("Impossibile aprire la webcam.")
-            return
-        webcam.set(cv2.CAP_PROP_FRAME_WIDTH, 640)
-        webcam.set(cv2.CAP_PROP_FRAME_HEIGHT, 480)
-        print("Premi Q in una delle finestre video per uscire.")
-        calcolatore = CalcolatoreVAS()
-        print("Output JSON attivo: un messaggio al secondo.", flush=True)
         uscita.start()
-        while True:
-            letto, frame = webcam.read()
-            tempo_frame = monotonic()
-            acquisizione_ms = time_ns() // 1_000_000
-            if not letto:
+        acquisizione.start()
+        while not stop.is_set():
+            try:
+                tempo_frame, acquisizione_ms, frame = acquisizione.frame.get(timeout=0.1)
+            except Empty:
+                continue
+            if frame is None:
                 uscita.aggiorna(None, None, 0, False, None)
                 calcolatore.interrompi()
-                if (cv2.waitKey(100) & 0xFF) in (ord("q"), ord("Q")):
-                    break
                 continue
-            altezza, larghezza = frame.shape[:2]
-            rilevatore.setInputSize((larghezza, altezza))
-            _, volti = rilevatore.detect(frame)
+            volti, _, tensore, _ = analizza_frame(rilevatore, frame)
             numero = 0 if volti is None else len(volti)
-            ritaglio = tensore = None
-            stato = "Nessun volto"
-            if numero == 1:
-                ritaglio, tensore, stato = prepara_volto(frame, volti[0])
-            elif numero > 1:
-                stato = "Piu volti: inquadra una sola persona"
-
             metriche = None
             if tensore is not None:
                 try:
                     probabilita = classifica(rete, tensore)
                     metriche = calcolatore.aggiorna(probabilita, tempo_frame)
-                except ValueError as errore:
-                    stato = str(errore)
+                except (ValueError, cv2.error):
                     calcolatore.interrompi()
             elif numero > 1:
                 calcolatore.reset()
@@ -235,43 +261,19 @@ def main():
                 calcolatore.interrompi()
 
             uscita.aggiorna(tempo_frame, acquisizione_ms, numero, tensore is not None, metriche)
-
-            risultato = "FERPlus: in attesa di dati validi"
-            indicatori = "V/A/S: non disponibili"
-            if metriche is not None:
-                risultato = (f"FERPlus: {metriche['dominant_expression']} "
-                             f"({metriche['max_model_probability']:.1%})")
-                indicatori = (f"V: {metriche['valence']:+.3f}   A: {metriche['arousal']:+.3f}   "
-                              f"S: {metriche['altered_state_score']:.3f}")
-
-                fascia = metriche["fascia_confermata"] or "in verifica"
-                indicatori += f"   Fascia: {fascia}"
-
-            # Disegna solo dopo il preprocessing per tenere pulito l'input.
-            if numero:
-                for volto in volti:
-                    disegna_volto(frame, volto)
-            colore = (0, 255, 0) if metriche is not None else (0, 190, 255)
-            cv2.putText(frame, stato, (12, 28), cv2.FONT_HERSHEY_SIMPLEX,
-                        0.6, colore, 2, cv2.LINE_AA)
-            cv2.putText(frame, risultato, (12, 55), cv2.FONT_HERSHEY_SIMPLEX,
-                        0.6, colore, 2, cv2.LINE_AA)
-            cv2.putText(frame, indicatori, (12, 82), cv2.FONT_HERSHEY_SIMPLEX,
-                        0.6, colore, 2, cv2.LINE_AA)
-            if ritaglio is None:
-                ritaglio = np.zeros((64, 64), dtype=np.uint8)
-            anteprima = cv2.resize(ritaglio, (256, 256), interpolation=cv2.INTER_NEAREST)
-            cv2.imshow("ToBeChill - Webcam", frame)
-            cv2.imshow("ToBeChill - Ritaglio 64x64 (zoom 4x)", anteprima)
-            if (cv2.waitKey(1) & 0xFF) in (ord("q"), ord("Q")):
-                break
+    except KeyboardInterrupt:
+        pass
     finally:
-        uscita.stop_event.set()
+        stop.set()
+        if acquisizione.is_alive():
+            acquisizione.join(timeout=1)
         if uscita.is_alive():
             uscita.join()
-        webcam.release()
-        cv2.destroyAllWindows()
+    if uscita.errore:
+        print(f"Errore UDP: {uscita.errore}", file=sys.stderr)
+        return 1
+    return 0
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())

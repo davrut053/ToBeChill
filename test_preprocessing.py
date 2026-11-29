@@ -1,6 +1,6 @@
 """ToBeChill: rilevazione YuNet e preparazione del volto per FERPlus."""
 from test_webcam import (MODELLO, apri_webcam, consenso_locale, crea_rilevatore,
-                         disegna_volto, rileva_volti)
+                         disegna_volto, esegui_anteprima, rileva_volti)
 
 import math
 
@@ -49,14 +49,11 @@ def prepara_volto(frame, volto):
 
 def analizza_frame(rilevatore, frame):
     volti = rileva_volti(rilevatore, frame)
-    numero = 0 if volti is None else len(volti)
-    ritaglio = tensore = None
-    stato = "Nessun volto"
-    if numero == 1:
-        ritaglio, tensore, stato = prepara_volto(frame, volti[0])
-    elif numero > 1:
-        stato = "Piu volti: inquadra una sola persona"
-    return volti, ritaglio, tensore, stato
+    if volti is None or len(volti) == 0:
+        return volti, None, None, "Nessun volto"
+    if len(volti) > 1:
+        return volti, None, None, "Piu volti: inquadra una sola persona"
+    return volti, *prepara_volto(frame, volti[0])
 
 
 def main():
@@ -68,37 +65,25 @@ def main():
         return
 
     rilevatore = crea_rilevatore()
-    webcam = apri_webcam()
-    try:
-        if not webcam.isOpened():
-            print("Impossibile aprire la webcam.")
-            return
-        print("Premi Q in una delle finestre video per uscire.")
-        while True:
-            letto, frame = webcam.read()
-            if not letto:
-                print("Fotogramma non disponibile.")
-                break
-            volti, ritaglio, tensore, stato = analizza_frame(rilevatore, frame)
-            numero = 0 if volti is None else len(volti)
 
-            # Disegna solo dopo il preprocessing per tenere pulito l'input.
-            if numero:
-                for volto in volti:
-                    disegna_volto(frame, volto)
-            colore = (0, 255, 0) if tensore is not None else (0, 190, 255)
-            cv2.putText(frame, stato, (12, 28), cv2.FONT_HERSHEY_SIMPLEX,
-                        0.6, colore, 2, cv2.LINE_AA)
-            if ritaglio is None:
-                ritaglio = np.zeros((64, 64), dtype=np.uint8)
-            anteprima = cv2.resize(ritaglio, (256, 256), interpolation=cv2.INTER_NEAREST)
-            cv2.imshow("ToBeChill - Webcam", frame)
-            cv2.imshow("ToBeChill - Ritaglio 64x64 (zoom 4x)", anteprima)
-            if (cv2.waitKey(1) & 0xFF) in (ord("q"), ord("Q")):
-                break
-    finally:
-        webcam.release()
-        cv2.destroyAllWindows()
+    def mostra(frame):
+        volti, ritaglio, tensore, stato = analizza_frame(rilevatore, frame)
+
+        # Disegna solo dopo il preprocessing per tenere pulito l'input.
+        if volti is not None:
+            for volto in volti:
+                disegna_volto(frame, volto)
+        colore = (0, 255, 0) if tensore is not None else (0, 190, 255)
+        cv2.putText(frame, stato, (12, 28), cv2.FONT_HERSHEY_SIMPLEX,
+                    0.6, colore, 2, cv2.LINE_AA)
+        if ritaglio is None:
+            ritaglio = np.zeros((64, 64), dtype=np.uint8)
+        anteprima = cv2.resize(ritaglio, (256, 256), interpolation=cv2.INTER_NEAREST)
+        cv2.imshow("ToBeChill - Webcam", frame)
+        cv2.imshow("ToBeChill - Ritaglio 64x64 (zoom 4x)", anteprima)
+
+    esegui_anteprima(mostra, "Premi Q in una delle finestre video per uscire.",
+                     "Fotogramma non disponibile.")
 
 
 if __name__ == "__main__":

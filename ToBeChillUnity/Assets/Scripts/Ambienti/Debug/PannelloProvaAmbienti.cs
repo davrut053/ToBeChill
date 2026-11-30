@@ -29,7 +29,7 @@ namespace ToBeChill.Ambienti.Prove
 
         void Start()
         {
-            if (!controller) controller = FindFirstObjectByType<ControllerAmbiente>();
+            if (!controller) controller = FindAnyObjectByType<ControllerAmbiente>();
             if (!controller) { Debug.LogError("[Prova] Nessun ControllerAmbiente in scena", this); enabled = false; return; }
             controller.Registra(this);
         }

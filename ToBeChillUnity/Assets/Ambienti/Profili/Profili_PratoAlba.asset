@@ -15,17 +15,17 @@ MonoBehaviour:
   scena: 3
   valori:
     iniziale:
-      luminosita: 1
-      saturazione: 1
-      volume_secondario: 1
-      velocita_animazioni: 1
-    moderato:
       luminosita: 0.8
-      saturazione: 0.8
-      volume_secondario: 0.6
-      velocita_animazioni: 0.7
+      saturazione: 0.85
+      volume_secondario: 0.7
+      velocita_animazioni: 0.6
+    moderato:
+      luminosita: 0.65
+      saturazione: 0.7
+      volume_secondario: 0.45
+      velocita_animazioni: 0.45
     minimo:
-      luminosita: 0.6
-      saturazione: 0.6
-      volume_secondario: 0.3
-      velocita_animazioni: 0.4
+      luminosita: 0.5
+      saturazione: 0.55
+      volume_secondario: 0.2
+      velocita_animazioni: 0.25

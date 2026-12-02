@@ -5317,6 +5317,7 @@ GameObject:
   - component: {fileID: 1689525477}
   - component: {fileID: 1689525476}
   - component: {fileID: 1689525475}
+  - component: {fileID: 1689525479}
   m_Layer: 0
   m_Name: Main Camera
   m_TagString: MainCamera
@@ -5442,6 +5443,25 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: -8, y: 0, z: 0}
+--- !u!114 &1689525479
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1689525474}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c3be0253c843b2347a1ac2387b1a491c, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: ToBeChill.Ambienti::ToBeChill.Ambienti.GuardaIntorno
+  sensibilita: 0.12
+  velocitaMassima: 90
+  morbidezza: 0.25
+  limiteVerticale: {x: -20, y: 35}
+  frecceTastiera: 1
+  velocitaFrecce: 35
+  bloccaCursore: 1
 --- !u!1001 &1728267284
 PrefabInstance:
   m_ObjectHideFlags: 0

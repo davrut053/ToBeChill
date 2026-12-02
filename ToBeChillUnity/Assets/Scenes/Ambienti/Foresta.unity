@@ -22562,6 +22562,7 @@ GameObject:
   - component: {fileID: 1645843832}
   - component: {fileID: 1645843831}
   - component: {fileID: 1645843834}
+  - component: {fileID: 1645843835}
   m_Layer: 0
   m_Name: Main Camera
   m_TagString: MainCamera
@@ -22687,6 +22688,25 @@ MonoBehaviour:
     m_VarianceClampScale: 0.9
     m_ContrastAdaptiveSharpening: 0
   m_Version: 2
+--- !u!114 &1645843835
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1645843830}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c3be0253c843b2347a1ac2387b1a491c, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: ToBeChill.Ambienti::ToBeChill.Ambienti.GuardaIntorno
+  sensibilita: 0.12
+  velocitaMassima: 90
+  morbidezza: 0.25
+  limiteVerticale: {x: -20, y: 35}
+  frecceTastiera: 1
+  velocitaFrecce: 35
+  bloccaCursore: 1
 --- !u!1001 &1652073872
 PrefabInstance:
   m_ObjectHideFlags: 0

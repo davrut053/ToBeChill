@@ -8,8 +8,9 @@ Il Blocco 2 riceve via UDP gli indicatori elaborati dal modulo AI (Blocco 1), ve
 
 | File (in `ToBeChillUnity/Assets/Scripts/Decisioni/`) | Responsabilità |
 |---|---|
-| `UdpReceiver.cs` | Ricezione UDP in background e trasferimento dei campioni al thread principale. |
+| `UdpReceiver.cs` | Ricezione UDP in background; conserva l’ultimo campione, le invalidità e i cambi intermedi di fascia. |
 | `PacketValidator.cs` | Validazione del JSON, dei campi, della sequenza e dei timestamp. |
+| `JsonSintassi.cs` | Verifica della sintassi JSON stretta prima della deserializzazione. |
 | `SignalMonitor.cs` | Stati del segnale, persistenza e watchdog. |
 | `DecisionEngine.cs` | Classificazione degli indicatori e scelta del profilo/proposta. |
 | `DecisionController.cs` | Preferenze, proposte, comandi manuali e coordinamento con UI e ambienti. |
@@ -53,18 +54,20 @@ python contracts/simula.py invia
 
 Per il test della latenza ripetere la procedura usando `-- latenza` al posto di `-- udp`. Non eseguire simultaneamente due listener sulla porta 5055.
 
-## Risultati confermati
+## Risultati confermati (3 dicembre 2026)
 
 | Prova | Esito |
 |---|---|
-| Caso ufficiale del Blocco 2 (`casi.json`) | Superato |
+| Caso ufficiale del Blocco 2 (`casi.json`) | Superato (19 controlli) |
 | Comunicazione UDP con il simulatore Python | Superato |
 | Latenza con il simulatore Python | Superato |
-| Test funzionali aggiuntivi | Superato (23/23) |
-| Test di validazione aggiuntivi | Superato (33/33) |
+| Test funzionali aggiuntivi | Superato (23 controlli) |
+| Test di validazione e regressione | Superato (55 controlli) |
 | Compilazione e integrazione in Unity | Da verificare |
 
-### Misurazione della latenza
+I cinque test sono stati ripetuti dopo le correzioni finali e risultano superati secondo il riscontro dell’esecutore. I 97 controlli individuali comprendono 22 nuovi controlli su sintassi JSON, coda, riavvio e persistenza basata sulle acquisizioni. Il limite di attesa del test UDP è stato esteso a 180 secondi per consentire l’avvio manuale del simulatore.
+
+### Misurazione della latenza — prima campagna con simulatore
 
 | Indicatore | Risultato |
 |---|---:|
@@ -76,7 +79,7 @@ Per il test della latenza ripetere la procedura usando `-- latenza` al posto di 
 | 95° percentile | 1 ms |
 | Entro 500 ms | 53/53 (100%) |
 
-Il requisito del 95% è soddisfatto in questa prova locale. La risoluzione dei timestamp è di 1 ms; 0 ms non implica ritardo fisicamente nullo. La prova non include acquisizione webcam, inferenza AI reale o aggiornamento grafico Unity.
+Il requisito del 95% è soddisfatto in questa prova locale. Il test è stato ripetuto dopo le correzioni con esito positivo; le statistiche dettagliate della seconda esecuzione non sono riportate. La risoluzione dei timestamp è di 1 ms; 0 ms non implica ritardo fisicamente nullo. La prova non include acquisizione webcam, inferenza AI reale o aggiornamento grafico Unity.
 
 ## Integrazione in Unity (da collaudare)
 
@@ -89,8 +92,7 @@ Il requisito del 95% è soddisfatto in questa prova locale. La risoluzione dei t
 
 ## Verifiche ancora aperte
 
-- Controllare la versione effettiva dei file e completare la revisione finale del codice.
-- Verificare sintassi JSON stretta, transizioni di fascia fra campioni sovrascritti nella coda e azzeramento della sessione.
+- Verificare che il branch consegnato contenga le correzioni finali e i test aggiornati.
 - Compilare e collaudare l'adattatore in Unity con i Blocchi 3 e 4.
 - Ripetere la misurazione di latenza con il produttore AI reale.
 

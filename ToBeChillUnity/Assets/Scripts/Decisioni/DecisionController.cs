@@ -222,6 +222,19 @@ namespace ToBeChill.Decisioni
             ValutaDecisioni();
         }
 
+        // Un campione intermedio sovrascritto ha cambiato fascia.
+        internal void InterrompiPersistenzaFascia()
+        {
+            if (!sessioneAttiva ||
+                monitor.Stato == Segnale.disabilitato)
+                return;
+
+            monitor.InterrompiPersistenzaFascia();
+            ultimoProfilo = null;
+            propostaGiaEmessa = false;
+            RitiraPropostaAttiva();
+        }
+
         // Da richiamare continuamente, anche
         // quando non arrivano pacchetti
         public void Aggiorna(long tempoMs)

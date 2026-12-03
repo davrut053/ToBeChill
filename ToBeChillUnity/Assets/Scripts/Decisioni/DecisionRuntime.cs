@@ -69,7 +69,8 @@ namespace ToBeChill.Decisioni
 
             if (!receiver.TryTakeLatest(
                 out CampioneRicevuto valido,
-                out CampioneRicevuto invalido))
+                out CampioneRicevuto invalido,
+                out bool fasciaCambiata))
             {
                 return;
             }
@@ -81,6 +82,11 @@ namespace ToBeChill.Decisioni
             {
                 Elabora(invalido, tempoCorrente);
             }
+
+            // Un cambio di fascia puo' essere avvenuto anche in un
+            // campione che non e' piu' presente nella coda.
+            if (fasciaCambiata)
+                controller.InterrompiPersistenzaFascia();
 
             // Successivamente il campione valido piu' recente
             if (valido != null)

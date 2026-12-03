@@ -110,23 +110,23 @@ namespace ToBeChill.Decisioni
 
             // Inizio della finestra di stabilita'
             if (!inizioStabilita.HasValue)
-                inizioStabilita = tempoMs;
+                inizioStabilita = timestampFrame;
 
             // Una variazione di fascia azzera
             // soltanto la persistenza della fascia
             if (FasciaCorrente != nuovaFascia)
             {
                 FasciaCorrente = nuovaFascia;
-                inizioFascia = tempoMs;
+                inizioFascia = timestampFrame;
                 FasciaPersistente = null;
             }
 
             bool segnaleStabile =
-                tempoMs - inizioStabilita.Value
+                timestampFrame - inizioStabilita.Value
                 >= persistenzaMs;
 
             bool fasciaStabile =
-                tempoMs - inizioFascia.Value
+                timestampFrame - inizioFascia.Value
                 >= persistenzaMs;
 
             // Le due finestre temporali procedono
@@ -142,6 +142,15 @@ namespace ToBeChill.Decisioni
                 CambiaStato(Segnale.recupero, "stabilizzazione");
 
             return true;
+        }
+
+        // Interrompe solo la persistenza della fascia, non la
+        // stabilita' del tracciamento di un segnale ancora valido.
+        internal void InterrompiPersistenzaFascia()
+        {
+            inizioFascia = null;
+            FasciaCorrente = null;
+            FasciaPersistente = null;
         }
 
         // Watchdog: da richiamare continuamente,

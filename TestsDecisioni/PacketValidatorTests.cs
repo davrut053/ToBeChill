@@ -44,6 +44,10 @@ namespace ToBeChill.Tests
             TestTimestamp();
             TestSegnaleInvalido();
             TestWatchdog();
+            TestSintassiStretta();
+            TestCoda();
+            TestRiavvio();
+            TestPersistenzaAcquisizione();
 
             Console.WriteLine();
             Console.WriteLine("==============================");
@@ -457,6 +461,222 @@ namespace ToBeChill.Tests
         // ==========================================
         // CONTROLLO DEI RISULTATI
         // ==========================================
+
+        private static bool ValidaTesto(string json)
+        {
+            return new PacketValidator().TryValidate(
+                Encoding.UTF8.GetBytes(json), BaseUtc,
+                out _, out _);
+        }
+
+        private static void TestSintassiStretta()
+        {
+            Console.WriteLine("\n--- SINTASSI JSON STRETTA ---");
+
+            string json = Pacchetto().ToString(Formatting.None);
+
+            Verifica(ValidaTesto(" \t" + json + "\r\n"),
+                "JSON con spazi standard accettato");
+
+            Verifica(!ValidaTesto(json.Insert(1, "/* commento */")),
+                "Commenti JSON rifiutati");
+
+            Verifica(!ValidaTesto(json.Insert(json.Length - 1, ",")),
+                "Virgola finale rifiutata");
+
+            Verifica(!ValidaTesto(json.Replace("\"schema_version\"", "'schema_version'")),
+                "Apici singoli rifiutati");
+
+            Verifica(!ValidaTesto(json.Replace("\"sequence_id\":1", "\"sequence_id\":01")),
+                "Zero iniziale non ammesso");
+
+            Verifica(!ValidaTesto(json.Replace("\"sequence_id\":1", "\"sequence_id\":0x1")),
+                "Numero esadecimale rifiutato");
+
+            Verifica(!ValidaTesto(json.Replace("\"sequence_id\":1", "\"sequence_id\":+1")),
+                "Segno positivo iniziale rifiutato");
+
+            Verifica(!ValidaTesto(json.Replace("\"1.1\"", "\"1\\x2e1\"")),
+                "Escape non standard rifiutato");
+
+            Verifica(!ValidaTesto(json.Insert(1, "\"sequence_id\":1,")),
+                "Campo duplicato rifiutato");
+
+            Verifica(!ValidaTesto(json + "{}"),
+                "Secondo oggetto JSON rifiutato");
+        }
+
+        private static CampioneRicevuto Campione(long id, long tempo, bool alto)
+        {
+            JObject p = Pacchetto(id, BaseUtc + tempo);
+            p["valence"] = alto ? -0.7 : 0.0;
+            p["arousal"] = alto ? 0.7 : 0.0;
+            p["altered_state_score"] = alto ? 0.98 : 0.0;
+            p["dominant_expression"] = alto ? "anger" : "neutral";
+
+            return new CampioneRicevuto(
+                p.ToObject<PacchettoAI>(), BaseUtc + tempo, tempo);
+        }
+
+        private static void TestCoda()
+        {
+            Console.WriteLine("\n--- CAMBI DI FASCIA IN CODA ---");
+
+            var ui = new MockUI();
+            var ambiente = new MockAmbiente();
+            var controller = new DecisionController(ui, ambiente);
+
+            using (var receiver = new UdpReceiver())
+            {
+                controller.IniziaSessione(true, 0);
+
+                // Porta il segnale alla soglia di un secondo.
+                for (int i = 0; i <= 10; i++)
+                {
+                    var c = Campione(i + 1, i * 100, true);
+                    receiver.RegistraCampione(c);
+                    receiver.TryTakeLatest(out var v, out _, out _);
+                    controller.ElaboraPacchetto(v.Pacchetto, i * 100, 0);
+                }
+
+                Verifica(ui.NumeroProposte == 1,
+                    "Prima proposta dopo 1000 ms");
+
+                long id = ui.UltimoId;
+
+                // Unity non aggiorna tra i due datagrammi:
+                // la fascia bassa viene sovrascritta dall'alta.
+                receiver.RegistraCampione(Campione(12, 1100, false));
+                receiver.RegistraCampione(Campione(13, 1200, true));
+
+                receiver.TryTakeLatest(out var valido, out var invalido,
+                    out bool cambiata);
+
+                Verifica(cambiata && invalido == null &&
+                    valido != null && valido.Pacchetto.sequence_id == 13,
+                    "La coda conserva l'ultimo frame e il cambio intermedio");
+
+                if (cambiata)
+                    controller.InterrompiPersistenzaFascia();
+
+                controller.ElaboraPacchetto(valido.Pacchetto, 1200, 0);
+                controller.Accetta(id);
+
+                Verifica(ui.NumeroProposte == 1 && ambiente.NumeroIngressi == 0,
+                    "Proposta precedente ritirata; nessuna decisione prematura");
+
+                for (int i = 13; i <= 22; i++)
+                {
+                    receiver.RegistraCampione(Campione(i + 1, i * 100, true));
+                    receiver.TryTakeLatest(out var v, out _, out bool cambio);
+                    if (cambio)
+                        controller.InterrompiPersistenzaFascia();
+                    controller.ElaboraPacchetto(v.Pacchetto, i * 100, 0);
+
+                    if (i == 21)
+                        Verifica(ui.NumeroProposte == 1,
+                            "Nessuna nuova proposta prima di 1000 ms");
+                }
+
+                Verifica(ui.NumeroProposte == 2 && ui.UltimoId != id,
+                    "Nuovo episodio dopo una nuova persistenza");
+
+                // Verifica che il latch di invalidita' sopravviva
+                // all'arrivo di un nuovo pacchetto valido.
+                var assente = Campione(24, 2300, true);
+                assente.Pacchetto.tracking_valid = false;
+                assente.Pacchetto.metrics_valid = false;
+                assente.Pacchetto.quality_flag = "face_missing";
+                assente.Pacchetto.valence = null;
+                assente.Pacchetto.arousal = null;
+                assente.Pacchetto.altered_state_score = null;
+                assente.Pacchetto.dominant_expression = null;
+                assente.Pacchetto.max_model_probability = null;
+
+                receiver.RegistraCampione(assente);
+                receiver.RegistraCampione(Campione(25, 2400, true));
+
+                receiver.TryTakeLatest(out valido, out invalido, out cambiata);
+
+                Verifica(invalido != null && valido != null,
+                    "Invalidita' conservata insieme all'ultimo campione valido");
+
+                controller.ElaboraPacchetto(invalido.Pacchetto, 2400, 100);
+                controller.ElaboraPacchetto(valido.Pacchetto, 2400, 0);
+
+                Verifica(ui.UltimoStato == Segnale.recupero &&
+                    ui.NumeroProposte == 2,
+                    "Dopo invalidita' occorre una nuova stabilizzazione");
+
+                receiver.RegistraCampione(Campione(26, 2500, false));
+                receiver.Stop();
+
+                Verifica(!receiver.TryTakeLatest(out _, out _, out cambiata)
+                    && !cambiata,
+                    "Stop svuota coda e segnalazione cambi di fascia");
+
+                controller.FineSessione();
+            }
+        }
+
+        private static void TestRiavvio()
+        {
+            Console.WriteLine("\n--- NUOVA SESSIONE ---");
+
+            var ui = new MockUI();
+            var ambiente = new MockAmbiente();
+            var controller = new DecisionController(ui, ambiente);
+
+            controller.IniziaSessione(true, 0);
+            controller.Preferenze(new[] { Scena.foresta }, new string[0]);
+            controller.DisattivaSuggerimenti();
+
+            for (int i = 0; i <= 10; i++)
+                controller.Ricevi(Converti(Pacchetto(i + 1, BaseUtc + i * 100)),
+                    BaseUtc + i * 100, i * 100);
+
+            Verifica(ui.NumeroProposte == 0,
+                "Sessione precedente senza suggerimenti");
+
+            controller.FineSessione();
+            controller.IniziaSessione(true, 2000);
+
+            for (int i = 0; i <= 10; i++)
+                controller.Ricevi(Converti(Pacchetto(i + 1, BaseUtc + 2000 + i * 100)),
+                    BaseUtc + 2000 + i * 100, 2000 + i * 100);
+
+            Verifica(ui.NumeroProposte == 1 && ui.UltimoId == 1,
+                "Nuova sessione ripristina sequenza, proposte e preferenze");
+
+            controller.FineSessione();
+        }
+
+        private static void TestPersistenzaAcquisizione()
+        {
+            Console.WriteLine("\n--- PERSISTENZA SU FRAME ACQUISITI ---");
+            var ui = new MockUI();
+            var controller = new DecisionController(ui, new MockAmbiente());
+            controller.IniziaSessione(true, 0);
+
+            for (int i = 0; i <= 10; i++)
+            {
+                var c = Campione(i + 1, i * 80, true);
+                controller.ElaboraPacchetto(c.Pacchetto, i * 100, i * 20);
+            }
+
+            Verifica(ui.NumeroProposte == 0,
+                "1000 ms di elaborazione non bastano con soli 800 ms di acquisizioni");
+
+            controller.ElaboraPacchetto(Campione(12, 900, true).Pacchetto,
+                1100, 200);
+            controller.ElaboraPacchetto(Campione(13, 1000, true).Pacchetto,
+                1200, 200);
+
+            Verifica(ui.NumeroProposte == 1,
+                "Proposta dopo 1000 ms di acquisizioni effettive");
+
+            controller.FineSessione();
+        }
 
         private static void Verifica(
             bool condizione,

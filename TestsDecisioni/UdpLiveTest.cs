@@ -102,7 +102,7 @@ namespace ToBeChill.Tests
                 Stopwatch clock = Stopwatch.StartNew();
 
                 // Aggiornamento continuo della logica
-                while (clock.ElapsedMilliseconds < 60000)
+                while (clock.ElapsedMilliseconds < 180000)
                 {
                     runtime.Aggiorna();
 

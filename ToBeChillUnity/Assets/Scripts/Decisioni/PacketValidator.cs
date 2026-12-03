@@ -56,6 +56,11 @@ namespace ToBeChill.Decisioni
                 string json = new UTF8Encoding(false, true)
                     .GetString(data);
 
+                // Newtonsoft accetta alcune estensioni non JSON:
+                // controlliamo prima la grammatica standard.
+                if (!JsonSintassi.Valida(json))
+                    return Rifiuta("json_non_valido", out causa);
+
                 // Lettura del JSON
                 JObject obj;
 

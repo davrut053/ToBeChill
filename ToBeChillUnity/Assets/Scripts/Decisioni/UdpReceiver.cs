@@ -47,12 +47,15 @@ namespace ToBeChill.Decisioni
         // Segnalazione separata di invalidita'
         private CampioneRicevuto invalidPacket;
 
+        private readonly DecisionEngine engine = new DecisionEngine();
+        private Fascia? ultimaFascia;
+        private bool cambioFascia;
         private long? ultimoFrame;
         private string lastError;
 
         public long TempoMs => clock.ElapsedMilliseconds;
-// Evento diagnostico per misurare la latenza
-internal event Action<byte[], long> DatagrammaRicevuto;
+        // Evento diagnostico per misurare la latenza
+        internal event Action<byte[], long> DatagrammaRicevuto;
 
         // Avvio del ricevitore
         public void Start(int port = 5055)
@@ -68,6 +71,8 @@ internal event Action<byte[], long> DatagrammaRicevuto;
                 invalidPacket = null;
                 ultimoFrame = null;
                 lastError = null;
+                ultimaFascia = null;
+                cambioFascia = false;
             }
 
             client = new UdpClient(
@@ -98,7 +103,7 @@ internal event Action<byte[], long> DatagrammaRicevuto;
 
                     long tempoMonotono = TempoMs;
                     // Registra il datagramma prima della validazione
-DatagrammaRicevuto?.Invoke(data, timestamp);
+                    DatagrammaRicevuto?.Invoke(data, timestamp);
 
                     // Validazione prima dell'inserimento in coda
                     if (!validator.TryValidate(
@@ -116,43 +121,7 @@ DatagrammaRicevuto?.Invoke(data, timestamp);
                             timestamp,
                             tempoMonotono);
 
-                    lock (dataLock)
-                    {
-                        long? frame =
-                            pacchetto.capture_timestamp_unix_ms;
-
-                        // Segnale AI invalido
-                        if (!pacchetto.tracking_valid ||
-                            !pacchetto.metrics_valid)
-                        {
-                            invalidPacket = campione;
-
-                            // Elimina eventuali dati validi precedenti
-                            latestPacket = null;
-
-                            if (frame.HasValue &&
-                                (!ultimoFrame.HasValue ||
-                                 frame.Value > ultimoFrame.Value))
-                            {
-                                ultimoFrame = frame.Value;
-                            }
-
-                            continue;
-                        }
-
-                        // Ignora frame ripetuti o precedenti
-                        if (!frame.HasValue ||
-                            (ultimoFrame.HasValue &&
-                             frame.Value <= ultimoFrame.Value))
-                        {
-                            continue;
-                        }
-
-                        ultimoFrame = frame.Value;
-
-                        // Conserva solamente il campione piu' recente
-                        latestPacket = campione;
-                    }
+                    RegistraCampione(campione);
                 }
             }
             catch (Exception ex)
@@ -171,18 +140,61 @@ DatagrammaRicevuto?.Invoke(data, timestamp);
             }
         }
 
+        // Solo il thread ricevente inserisce campioni in produzione.
+        // Il metodo interno consente anche prove deterministiche della coda.
+        internal void RegistraCampione(CampioneRicevuto campione)
+        {
+            PacchettoAI pacchetto = campione.Pacchetto;
+
+            lock (dataLock)
+            {
+                long? frame = pacchetto.capture_timestamp_unix_ms;
+
+                if (!pacchetto.tracking_valid || !pacchetto.metrics_valid)
+                {
+                    invalidPacket = campione;
+                    latestPacket = null;
+                    ultimaFascia = null;
+                    cambioFascia = false;
+
+                    if (frame.HasValue &&
+                        (!ultimoFrame.HasValue || frame.Value > ultimoFrame.Value))
+                        ultimoFrame = frame.Value;
+
+                    return;
+                }
+
+                if (!frame.HasValue ||
+                    (ultimoFrame.HasValue && frame.Value <= ultimoFrame.Value))
+                    return;
+
+                ultimoFrame = frame.Value;
+                Fascia fascia = engine.Classifica(pacchetto);
+
+                // Memorizza anche i cambi di fascia dei campioni sovrascritti.
+                if (ultimaFascia.HasValue && ultimaFascia.Value != fascia)
+                    cambioFascia = true;
+
+                ultimaFascia = fascia;
+                latestPacket = campione;
+            }
+        }
+
         // Trasferimento dei dati al thread principale
         public bool TryTakeLatest(
             out CampioneRicevuto valido,
-            out CampioneRicevuto invalido)
+            out CampioneRicevuto invalido,
+            out bool fasciaCambiata)
         {
             lock (dataLock)
             {
                 valido = latestPacket;
                 invalido = invalidPacket;
+                fasciaCambiata = cambioFascia;
 
                 latestPacket = null;
                 invalidPacket = null;
+                cambioFascia = false;
 
                 return valido != null || invalido != null;
             }
@@ -216,6 +228,8 @@ DatagrammaRicevuto?.Invoke(data, timestamp);
                 latestPacket = null;
                 invalidPacket = null;
                 ultimoFrame = null;
+                ultimaFascia = null;
+                cambioFascia = false;
             }
 
             validator.Reset();

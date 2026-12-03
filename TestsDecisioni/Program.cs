@@ -103,9 +103,26 @@ namespace ToBeChill.Tests
         private static int errori = 0;
 
         static void Main(string[] args)
-        {if (args.Length > 0 && args[0] == "udp")
+        {
+            if (args.Length > 0 && args[0] == "udp")
 {
     Environment.ExitCode = UdpLiveTest.Run();
+    return;
+}
+ // NUOVO TEST FUNZIONALE
+    if (args.Length > 0 && args[0] == "funzionali")
+    {
+        Environment.ExitCode = DecisionTests.Run();
+        return;
+    }
+    if (args.Length > 0 && args[0] == "pacchetti")
+{
+    Environment.ExitCode = PacketValidatorTests.Run();
+    return;
+}
+if (args.Length > 0 && args[0] == "latenza")
+{
+    Environment.ExitCode = LatencyTest.Run();
     return;
 }
             Console.WriteLine(

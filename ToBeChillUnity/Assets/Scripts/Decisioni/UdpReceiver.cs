@@ -51,6 +51,8 @@ namespace ToBeChill.Decisioni
         private string lastError;
 
         public long TempoMs => clock.ElapsedMilliseconds;
+// Evento diagnostico per misurare la latenza
+internal event Action<byte[], long> DatagrammaRicevuto;
 
         // Avvio del ricevitore
         public void Start(int port = 5055)
@@ -95,6 +97,8 @@ namespace ToBeChill.Decisioni
                         .ToUnixTimeMilliseconds();
 
                     long tempoMonotono = TempoMs;
+                    // Registra il datagramma prima della validazione
+DatagrammaRicevuto?.Invoke(data, timestamp);
 
                     // Validazione prima dell'inserimento in coda
                     if (!validator.TryValidate(

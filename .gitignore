@@ -1,3 +1,6 @@
 .venv/
 __pycache__/
 *.pyc
+# File generati dalla compilazione dei test .NET
+/TestsDecisioni/bin/
+/TestsDecisioni/obj/

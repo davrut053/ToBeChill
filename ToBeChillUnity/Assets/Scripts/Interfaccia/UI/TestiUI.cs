@@ -20,6 +20,18 @@ namespace ToBeChill.Interfaccia.UI
             }
         }
 
+        public static string NomeParametro(Parametro parametro)
+        {
+            switch (parametro)
+            {
+                case Parametro.luminosita: return "Luminosità";
+                case Parametro.saturazione: return "Intensità dei colori";
+                case Parametro.volume_secondario: return "Suoni di sottofondo";
+                case Parametro.velocita_animazioni: return "Velocità dei movimenti";
+                default: return parametro.ToString();
+            }
+        }
+
         public static string StatoSegnale(Segnale stato, string causa)
         {
             switch (stato)

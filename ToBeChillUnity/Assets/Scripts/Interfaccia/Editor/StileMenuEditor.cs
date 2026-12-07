@@ -351,12 +351,10 @@ namespace ToBeChill.Interfaccia.EditorTools
                 campoAmbiente.objectReferenceValue = ambiente; // non sovrascrive un controller vero già collegato
             soAdapter.ApplyModifiedProperties();
 
-            var soAmbiente = new SerializedObject(ambiente);
-            soAmbiente.FindProperty("destinatarioEventi").objectReferenceValue = adapter;
-            soAmbiente.ApplyModifiedProperties();
-
             var soSessione = new SerializedObject(sessione);
             soSessione.FindProperty("decisioni").objectReferenceValue = adapter;
+            // Stesso ambiente del blocco 2: SessioneUtente vi iscrive il blocco 2 e i pannelli del blocco 3
+            soSessione.FindProperty("gestoreAmbiente").objectReferenceValue = campoAmbiente.objectReferenceValue;
             soSessione.FindProperty("processoAIReale").objectReferenceValue = processo;
             soSessione.FindProperty("notifiche").objectReferenceValue = notifiche;
             soSessione.ApplyModifiedProperties();

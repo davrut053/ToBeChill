@@ -1,4 +1,6 @@
 using System;
+using System.Collections.Generic;
+using System.Reflection;
 using UnityEngine;
 using ToBeChill.Contracts;
 using ToBeChill.Decisioni;
@@ -30,6 +32,13 @@ namespace ToBeChill.Interfaccia.Session
         [SerializeField] private string host = "127.0.0.1";
         [SerializeField] private int porta = 5055;
 
+        [Header("Blocco 4 · Ambiente")]
+        [Tooltip("Lo stesso oggetto collegato come Gestore Ambiente in DecisionUnityAdapter: " +
+                 "AmbienteFittizio ora, ControllerAmbiente del blocco 4 dopo l'integrazione.")]
+        [SerializeField] private MonoBehaviour gestoreAmbiente;
+        [Tooltip("Componenti del blocco 3 che ricevono StatoAmbiente e ModificaApplicata (pannello stanza, registro).")]
+        [SerializeField] private List<MonoBehaviour> ascoltatoriAmbiente = new List<MonoBehaviour>();
+
         [Header("Blocco 3 · Notifiche")]
         [SerializeField] private NotificheUI notifiche;
 
@@ -53,6 +62,40 @@ namespace ToBeChill.Interfaccia.Session
                 ? new ProcessoAIFittizio()
                 : processoAIReale;
             if (processo is GestoreProcessoAI reale) reale.OnProcessoTerminato += GestisciProcessoTerminato;
+        }
+
+        private void Start()
+        {
+            // "4 -> 2 e 3": il blocco 2 e i pannelli del blocco 3 si iscrivono agli eventi dell'ambiente.
+            // In Start e non in Awake: ControllerAmbiente crea il suo motore in Awake.
+            if (decisioni != null) IscriviAllAmbiente(decisioni);
+            foreach (var componente in ascoltatoriAmbiente)
+            {
+                if (componente is IEventiAmbiente ascoltatore) IscriviAllAmbiente(ascoltatore);
+                else if (componente != null) Debug.LogWarning($"[Sessione] {componente.name} non implementa IEventiAmbiente.");
+            }
+        }
+
+        /// <summary>
+        /// Chiama Registra(IEventiAmbiente) sul gestore dell'ambiente. Sia AmbienteFittizio sia
+        /// ControllerAmbiente (blocco 4) espongono questo metodo, ma il contratto non lo prevede:
+        /// per non dipendere dal blocco 4 a compilazione lo si cerca per nome.
+        /// (Da proporre al gruppo: un'interfaccia condivisa nei Contracts.)
+        /// </summary>
+        private void IscriviAllAmbiente(IEventiAmbiente ascoltatore)
+        {
+            if (gestoreAmbiente == null)
+            {
+                Debug.LogWarning("[Sessione] Gestore Ambiente non collegato: nessuno riceverà StatoAmbiente.");
+                return;
+            }
+            MethodInfo registra = gestoreAmbiente.GetType().GetMethod("Registra", new[] { typeof(IEventiAmbiente) });
+            if (registra == null)
+            {
+                Debug.LogWarning($"[Sessione] {gestoreAmbiente.GetType().Name} non ha Registra(IEventiAmbiente).");
+                return;
+            }
+            registra.Invoke(gestoreAmbiente, new object[] { ascoltatore });
         }
 
         private void OnDestroy()

@@ -17,6 +17,9 @@ namespace ToBeChill.Interfaccia.UI
         [SerializeField] private QuestionarioPanelUI questionarioPanel;
         [SerializeField] private ConsensoPanelUI consensoPanel;
         [SerializeField] private MenuPanelUI menuPanel;
+        [SerializeField] private StanzaPanelUI stanzaPanel;
+        [Tooltip("Sfondo dell'interfaccia (bg_Ambiente): nascosto quando si è dentro una stanza 3D.")]
+        [SerializeField] private GameObject sfondoInterfaccia;
 
         [Header("Sessione")]
         [SerializeField] private SessioneUtente sessione;
@@ -45,6 +48,7 @@ namespace ToBeChill.Interfaccia.UI
                 menuPanel.OnTutorial += GestisciRichiestaTutorial;
                 menuPanel.OnEsci += GestisciEsci;
             }
+            if (stanzaPanel != null) stanzaPanel.OnTornaAlMenu += MostraMenu;
             if (sessione != null) sessione.OnWebcamInterrotta += GestisciWebcamInterrotta;
             if (notifiche != null) notifiche.OnPropostaAccettata += GestisciPropostaAccettata;
         }
@@ -76,6 +80,7 @@ namespace ToBeChill.Interfaccia.UI
                 menuPanel.OnTutorial -= GestisciRichiestaTutorial;
                 menuPanel.OnEsci -= GestisciEsci;
             }
+            if (stanzaPanel != null) stanzaPanel.OnTornaAlMenu -= MostraMenu;
             if (sessione != null) sessione.OnWebcamInterrotta -= GestisciWebcamInterrotta;
             if (notifiche != null) notifiche.OnPropostaAccettata -= GestisciPropostaAccettata;
         }
@@ -172,17 +177,26 @@ namespace ToBeChill.Interfaccia.UI
 
         private void GestisciEntraStanza(Scena scena)
         {
+            MostraStanza(scena, ingressoManuale: true); // prima il pannello, così riceve lo StatoAmbiente
             sessione.Azioni.EntraManualmente(scena);
-            menuPanel.MostraMessaggio($"Ingresso in {TestiUI.NomeScena(scena)}...");
-            // TODO: mostrare i comandi della stanza (cursori, adattamento, torna al menu).
-            Debug.Log($"[UIManager] Ingresso manuale: {scena}. Pannello da collegare: comandi della stanza.");
         }
 
         private void GestisciPropostaAccettata(Scena scena)
         {
-            if (menuPanel != null && menuPanel.gameObject.activeInHierarchy)
+            // Il blocco 2 ha già chiesto l'ingresso al blocco 4 (Accetta)
+            MostraStanza(scena, ingressoManuale: false);
+        }
+
+        private void MostraStanza(Scena scena, bool ingressoManuale)
+        {
+            if (stanzaPanel == null)
+            {
                 menuPanel.MostraMessaggio($"Ingresso in {TestiUI.NomeScena(scena)}...");
-            Debug.Log($"[UIManager] Proposta accettata: {scena}. Pannello da collegare: comandi della stanza.");
+                Debug.Log("[UIManager] Panel_Stanza non collegato.");
+                return;
+            }
+            MostraSolo(stanzaPanel.gameObject);
+            stanzaPanel.Apri(scena, sessione.Azioni, sessione.WebcamAttiva, ingressoManuale);
         }
 
         private void GestisciCambiaWebcam(bool accendi)
@@ -228,6 +242,14 @@ namespace ToBeChill.Interfaccia.UI
             {
                 consensoPanel.MostraErrore(testo);
             }
+            else if (stanzaPanel != null && stanzaPanel.gameObject.activeInHierarchy)
+            {
+                stanzaPanel.WebcamInterrotta();
+                // La sessione del blocco 2 è stata riaperta e ha dimenticato la stanza corrente:
+                // si richiede di nuovo l'ingresso perché l'ambiente rimandi StatoAmbiente.
+                if (stanzaPanel.ScenaCorrente.HasValue)
+                    sessione.Azioni.EntraManualmente(stanzaPanel.ScenaCorrente.Value);
+            }
         }
 
         // ---------------------------------------------------------------------
@@ -238,6 +260,11 @@ namespace ToBeChill.Interfaccia.UI
             if (questionarioPanel != null) questionarioPanel.gameObject.SetActive(target == questionarioPanel.gameObject);
             if (consensoPanel != null) consensoPanel.gameObject.SetActive(target == consensoPanel.gameObject);
             if (menuPanel != null) menuPanel.gameObject.SetActive(target == menuPanel.gameObject);
+            if (stanzaPanel != null) stanzaPanel.gameObject.SetActive(target == stanzaPanel.gameObject);
+
+            // Dentro una stanza si vede la scena 3D: niente sfondo dell'interfaccia
+            bool inStanza = stanzaPanel != null && target == stanzaPanel.gameObject;
+            if (sfondoInterfaccia != null) sfondoInterfaccia.SetActive(!inStanza);
         }
     }
 }

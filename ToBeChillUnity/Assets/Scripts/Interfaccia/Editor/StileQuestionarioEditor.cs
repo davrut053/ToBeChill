@@ -345,7 +345,7 @@ namespace ToBeChill.Interfaccia.EditorTools
                 (imgPomello, TestoTitolo, TestoEtichetta));
         }
 
-        private static void ImpostaAspetto(Toggle toggle, RectTransform pomello, float xSpento, float xAcceso,
+        internal static void ImpostaAspetto(Toggle toggle, RectTransform pomello, float xSpento, float xAcceso,
             params (Graphic grafica, Color acceso, Color spento)[] colori)
         {
             var aspetto = Ottieni<ToggleAspettoUI>(toggle.gameObject);

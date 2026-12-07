@@ -10,23 +10,18 @@ namespace ToBeChill.Interfaccia.Session
     /// Non carica scene: registra i comandi in Console e risponde come farebbe il controller degli
     /// ambienti (StatoAmbiente dopo il caricamento, transizione lineare dei profili, interruzione con
     /// SospendiAutomatico, un ModificaApplicata per ogni parametro effettivamente variato).
-    /// All'integrazione si sostituisce con il controller del blocco 4 nel campo "Gestore Ambiente"
-    /// di DecisionUnityAdapter.
+    /// All'integrazione si sostituisce con ControllerAmbiente del blocco 4 nel campo "Gestore Ambiente"
+    /// di DecisionUnityAdapter e di SessioneUtente.
     /// </summary>
     public class AmbienteFittizio : MonoBehaviour, IAmbiente
     {
-        [Tooltip("Chi riceve StatoAmbiente e ModificaApplicata: di norma DecisionUnityAdapter.")]
-        [SerializeField] private MonoBehaviour destinatarioEventi;
         [SerializeField, Range(0f, 1f)] private float valoreIniziale = 0.7f;
-
-        /// <summary>Copia di ogni ModificaApplicata, per il futuro registro del blocco 3.</summary>
-        public event Action<long, Scena, Parametro, double, double, Origine, string, Esito, PacchettoAI> OnModificaApplicata;
 
         private static readonly Parametro[] Parametri =
             (Parametro[])Enum.GetValues(typeof(Parametro));
 
         private readonly Dictionary<Parametro, double> valori = new Dictionary<Parametro, double>();
-        private IEventiAmbiente eventi;
+        private readonly List<IEventiAmbiente> ascoltatori = new List<IEventiAmbiente>();
 
         private Scena? scenaCorrente;
         private Scena? scenaDaCaricare;
@@ -39,12 +34,13 @@ namespace ToBeChill.Interfaccia.Session
         private readonly Dictionary<Parametro, double> partenza = new Dictionary<Parametro, double>();
         private readonly Dictionary<Parametro, double> arrivo = new Dictionary<Parametro, double>();
 
-        private void Awake()
+        /// <summary>Stessa firma di ControllerAmbiente (blocco 4): i blocchi 2 e 3 si iscrivono qui.</summary>
+        public void Registra(IEventiAmbiente ascoltatore)
         {
-            eventi = destinatarioEventi as IEventiAmbiente;
-            if (eventi == null)
-                Debug.LogWarning("[AmbienteFittizio] Destinatario eventi non collegato o non IEventiAmbiente.");
+            if (ascoltatore != null && !ascoltatori.Contains(ascoltatore)) ascoltatori.Add(ascoltatore);
         }
+
+        public void Rimuovi(IEventiAmbiente ascoltatore) => ascoltatori.Remove(ascoltatore);
 
         // ---------- IAmbiente ----------
 
@@ -132,15 +128,16 @@ namespace ToBeChill.Interfaccia.Session
             string motivo, Esito esito, PacchettoAI indicatori)
         {
             long ora = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
-            eventi?.ModificaApplicata(ora, scena, p, prima, dopo, origine, motivo, esito, indicatori);
-            OnModificaApplicata?.Invoke(ora, scena, p, prima, dopo, origine, motivo, esito, indicatori);
+            foreach (var a in ascoltatori.ToArray())
+                a.ModificaApplicata(ora, scena, p, prima, dopo, origine, motivo, esito, indicatori);
         }
 
         private void InviaStato()
         {
             if (!scenaCorrente.HasValue) return;
             // Copia dei valori, mai riferimenti interni (contratto IEventiAmbiente)
-            eventi?.StatoAmbiente(scenaCorrente.Value, new Dictionary<Parametro, double>(valori));
+            foreach (var a in ascoltatori.ToArray())
+                a.StatoAmbiente(scenaCorrente.Value, new Dictionary<Parametro, double>(valori));
         }
     }
 }

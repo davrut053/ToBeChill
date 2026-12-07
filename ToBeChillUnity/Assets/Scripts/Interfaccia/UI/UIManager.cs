@@ -19,6 +19,7 @@ namespace ToBeChill.Interfaccia.UI
         [SerializeField] private MenuPanelUI menuPanel;
         [SerializeField] private StanzaPanelUI stanzaPanel;
         [SerializeField] private FeedbackPanelUI feedbackPanel;
+        [SerializeField] private TutorialPanelUI tutorialPanel;
         [Tooltip("Sfondo dell'interfaccia (bg_Ambiente): nascosto quando si è dentro una stanza 3D.")]
         [SerializeField] private GameObject sfondoInterfaccia;
 
@@ -27,6 +28,7 @@ namespace ToBeChill.Interfaccia.UI
         [SerializeField] private NotificheUI notifiche;
 
         private ProfiloUtente profiloCorrente;
+        private GameObject pannelloPrimaDelTutorial;
 
         private void Awake()
         {
@@ -51,6 +53,7 @@ namespace ToBeChill.Interfaccia.UI
             }
             if (stanzaPanel != null) stanzaPanel.OnTornaAlMenu += MostraMenu;
             if (feedbackPanel != null) feedbackPanel.OnConcluso += GestisciFeedbackConcluso;
+            if (tutorialPanel != null) tutorialPanel.OnChiudi += GestisciChiusuraTutorial;
             if (sessione != null) sessione.OnWebcamInterrotta += GestisciWebcamInterrotta;
             if (notifiche != null) notifiche.OnPropostaAccettata += GestisciPropostaAccettata;
         }
@@ -84,6 +87,7 @@ namespace ToBeChill.Interfaccia.UI
             }
             if (stanzaPanel != null) stanzaPanel.OnTornaAlMenu -= MostraMenu;
             if (feedbackPanel != null) feedbackPanel.OnConcluso -= GestisciFeedbackConcluso;
+            if (tutorialPanel != null) tutorialPanel.OnChiudi -= GestisciChiusuraTutorial;
             if (sessione != null) sessione.OnWebcamInterrotta -= GestisciWebcamInterrotta;
             if (notifiche != null) notifiche.OnPropostaAccettata -= GestisciPropostaAccettata;
         }
@@ -101,8 +105,23 @@ namespace ToBeChill.Interfaccia.UI
 
         private void GestisciRichiestaTutorial()
         {
-            // Da collegare al pannello del video tutorial (requisito "Video tutorial").
-            Debug.Log("[UIManager] Richiesto il tutorial. Pannello da collegare: Panel_Tutorial.");
+            if (tutorialPanel == null)
+            {
+                Debug.Log("[UIManager] Panel_Tutorial non collegato.");
+                return;
+            }
+            // Si ricorda da dove si arriva (account o menu) per tornarci alla chiusura
+            pannelloPrimaDelTutorial = menuPanel != null && menuPanel.gameObject.activeInHierarchy
+                ? menuPanel.gameObject
+                : accountPanel.gameObject;
+            MostraSolo(tutorialPanel.gameObject);
+            tutorialPanel.Apri();
+        }
+
+        private void GestisciChiusuraTutorial()
+        {
+            if (menuPanel != null && pannelloPrimaDelTutorial == menuPanel.gameObject) MostraMenu();
+            else MostraSolo(accountPanel.gameObject);
         }
 
         private void GestisciIndietroDaQuestionario()
@@ -284,6 +303,7 @@ namespace ToBeChill.Interfaccia.UI
             if (menuPanel != null) menuPanel.gameObject.SetActive(target == menuPanel.gameObject);
             if (stanzaPanel != null) stanzaPanel.gameObject.SetActive(target == stanzaPanel.gameObject);
             if (feedbackPanel != null) feedbackPanel.gameObject.SetActive(target == feedbackPanel.gameObject);
+            if (tutorialPanel != null) tutorialPanel.gameObject.SetActive(target == tutorialPanel.gameObject);
 
             // Dentro una stanza si vede la scena 3D: niente sfondo dell'interfaccia
             bool inStanza = stanzaPanel != null && target == stanzaPanel.gameObject;

@@ -18,6 +18,7 @@ namespace ToBeChill.Interfaccia.UI
         [SerializeField] private ConsensoPanelUI consensoPanel;
         [SerializeField] private MenuPanelUI menuPanel;
         [SerializeField] private StanzaPanelUI stanzaPanel;
+        [SerializeField] private FeedbackPanelUI feedbackPanel;
         [Tooltip("Sfondo dell'interfaccia (bg_Ambiente): nascosto quando si è dentro una stanza 3D.")]
         [SerializeField] private GameObject sfondoInterfaccia;
 
@@ -49,6 +50,7 @@ namespace ToBeChill.Interfaccia.UI
                 menuPanel.OnEsci += GestisciEsci;
             }
             if (stanzaPanel != null) stanzaPanel.OnTornaAlMenu += MostraMenu;
+            if (feedbackPanel != null) feedbackPanel.OnConcluso += GestisciFeedbackConcluso;
             if (sessione != null) sessione.OnWebcamInterrotta += GestisciWebcamInterrotta;
             if (notifiche != null) notifiche.OnPropostaAccettata += GestisciPropostaAccettata;
         }
@@ -81,6 +83,7 @@ namespace ToBeChill.Interfaccia.UI
                 menuPanel.OnEsci -= GestisciEsci;
             }
             if (stanzaPanel != null) stanzaPanel.OnTornaAlMenu -= MostraMenu;
+            if (feedbackPanel != null) feedbackPanel.OnConcluso -= GestisciFeedbackConcluso;
             if (sessione != null) sessione.OnWebcamInterrotta -= GestisciWebcamInterrotta;
             if (notifiche != null) notifiche.OnPropostaAccettata -= GestisciPropostaAccettata;
         }
@@ -223,8 +226,27 @@ namespace ToBeChill.Interfaccia.UI
 
         private void GestisciEsci()
         {
-            // TODO: pannello di feedback facoltativo prima della chiusura (requisito "Feedback").
+            // Dati della sessione letti prima di chiuderla: Termina li azzera
+            string id = sessione.IdSessione;
+            string utente = (sessione.Profilo ?? profiloCorrente)?.nomeUtente;
+            bool webcamUsata = sessione.WebcamUsata;
+
+            // Prima si chiude tutto (webcam spenta, ricevitore chiuso), poi il feedback facoltativo
             sessione.Termina();
+
+            if (feedbackPanel != null)
+            {
+                MostraSolo(feedbackPanel.gameObject);
+                feedbackPanel.Mostra(id, utente, webcamUsata);
+            }
+            else
+            {
+                GestisciFeedbackConcluso();
+            }
+        }
+
+        private void GestisciFeedbackConcluso()
+        {
             profiloCorrente = null;
             MostraSolo(accountPanel.gameObject);
         }
@@ -261,6 +283,7 @@ namespace ToBeChill.Interfaccia.UI
             if (consensoPanel != null) consensoPanel.gameObject.SetActive(target == consensoPanel.gameObject);
             if (menuPanel != null) menuPanel.gameObject.SetActive(target == menuPanel.gameObject);
             if (stanzaPanel != null) stanzaPanel.gameObject.SetActive(target == stanzaPanel.gameObject);
+            if (feedbackPanel != null) feedbackPanel.gameObject.SetActive(target == feedbackPanel.gameObject);
 
             // Dentro una stanza si vede la scena 3D: niente sfondo dell'interfaccia
             bool inStanza = stanzaPanel != null && target == stanzaPanel.gameObject;

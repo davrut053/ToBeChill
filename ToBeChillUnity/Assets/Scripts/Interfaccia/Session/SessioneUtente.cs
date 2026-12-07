@@ -56,6 +56,9 @@ namespace ToBeChill.Interfaccia.Session
         /// </summary>
         public string IdSessione { get; private set; }
 
+        /// <summary>La webcam è stata accesa almeno una volta in questa sessione (per il feedback).</summary>
+        public bool WebcamUsata { get; private set; }
+
         private IProcessoAI processo;
 
         private void Awake()
@@ -125,6 +128,7 @@ namespace ToBeChill.Interfaccia.Session
             Termina();
             Profilo = profilo ?? throw new ArgumentNullException(nameof(profilo));
             IdSessione = DateTime.UtcNow.ToString("yyyyMMdd-HHmmss");
+            WebcamUsata = false;
             Apri(consenso);
         }
 
@@ -186,6 +190,7 @@ namespace ToBeChill.Interfaccia.Session
             {
                 processo.AvviaAI(host, porta);
                 WebcamAttiva = true;
+                WebcamUsata = true;
             }
         }
 

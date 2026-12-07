@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
-using System.Text;
 using UnityEngine;
 using ToBeChill.Contracts;
 using ToBeChill.Interfaccia.Session;
@@ -60,12 +59,7 @@ namespace ToBeChill.Interfaccia.Persistence
 
             try
             {
-                bool nuovo = !File.Exists(PercorsoFile);
-                using (var w = new StreamWriter(PercorsoFile, append: true, new UTF8Encoding(false)))
-                {
-                    if (nuovo) w.WriteLine(Intestazione);
-                    w.WriteLine(riga);
-                }
+                Csv.AggiungiRiga(PercorsoFile, Intestazione, riga);
                 RigheScritte++;
             }
             catch (IOException e)
@@ -74,18 +68,7 @@ namespace ToBeChill.Interfaccia.Persistence
             }
         }
 
-        // ---------------------------------------------------------------------
-
-        /// <summary>Numeri con il punto decimale, indipendentemente dalla lingua di Windows.</summary>
-        private static string Numero(double? valore) =>
-            valore.HasValue ? valore.Value.ToString("0.####", CultureInfo.InvariantCulture) : string.Empty;
-
-        /// <summary>Testo sicuro per CSV: tra virgolette se contiene virgole, virgolette o a capo.</summary>
-        private static string Campo(string testo)
-        {
-            if (string.IsNullOrEmpty(testo)) return string.Empty;
-            bool speciale = testo.IndexOfAny(new[] { ',', '"', '\n', '\r' }) >= 0;
-            return speciale ? "\"" + testo.Replace("\"", "\"\"") + "\"" : testo;
-        }
+        private static string Numero(double? valore) => Csv.Numero(valore);
+        private static string Campo(string testo) => Csv.Campo(testo);
     }
 }

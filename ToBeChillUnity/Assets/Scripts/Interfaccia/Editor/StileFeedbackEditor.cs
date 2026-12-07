@@ -24,8 +24,8 @@ namespace ToBeChill.Interfaccia.EditorTools
         {
             if (!PreparaAsset()) return;
 
-            var manager = Object.FindFirstObjectByType<UIManager>(FindObjectsInactive.Include);
-            var menu = Object.FindFirstObjectByType<MenuPanelUI>(FindObjectsInactive.Include);
+            var manager = Object.FindAnyObjectByType<UIManager>(FindObjectsInactive.Include);
+            var menu = Object.FindAnyObjectByType<MenuPanelUI>(FindObjectsInactive.Include);
             if (manager == null || menu == null)
             {
                 EditorUtility.DisplayDialog("ToBeChill",
@@ -39,7 +39,7 @@ namespace ToBeChill.Interfaccia.EditorTools
             int gruppoUndo = Undo.GetCurrentGroup();
 
             // 1. Pannello: riusa quello esistente (svuotandolo) o lo crea
-            var esistente = Object.FindFirstObjectByType<FeedbackPanelUI>(FindObjectsInactive.Include);
+            var esistente = Object.FindAnyObjectByType<FeedbackPanelUI>(FindObjectsInactive.Include);
             RectTransform pannello;
             if (esistente != null)
             {
@@ -51,7 +51,7 @@ namespace ToBeChill.Interfaccia.EditorTools
             else
             {
                 pannello = Crea("Panel_Feedback", canvas);
-                var stanza = Object.FindFirstObjectByType<StanzaPanelUI>(FindObjectsInactive.Include);
+                var stanza = Object.FindAnyObjectByType<StanzaPanelUI>(FindObjectsInactive.Include);
                 var dopo = stanza != null ? stanza.transform : menu.transform;
                 pannello.SetSiblingIndex(dopo.GetSiblingIndex() + 1);
             }

@@ -29,9 +29,9 @@ namespace ToBeChill.Interfaccia.EditorTools
             if (!PreparaAsset()) return;
             var cursoriIcona = ConfiguraSprite(CartellaSprite + "Icona_Cursori.png", Vector4.zero);
 
-            var manager = Object.FindFirstObjectByType<UIManager>(FindObjectsInactive.Include);
-            var menu = Object.FindFirstObjectByType<MenuPanelUI>(FindObjectsInactive.Include);
-            var sessione = Object.FindFirstObjectByType<SessioneUtente>(FindObjectsInactive.Include);
+            var manager = Object.FindAnyObjectByType<UIManager>(FindObjectsInactive.Include);
+            var menu = Object.FindAnyObjectByType<MenuPanelUI>(FindObjectsInactive.Include);
+            var sessione = Object.FindAnyObjectByType<SessioneUtente>(FindObjectsInactive.Include);
             if (manager == null || menu == null || sessione == null || cursoriIcona == null)
             {
                 EditorUtility.DisplayDialog("ToBeChill",
@@ -45,7 +45,7 @@ namespace ToBeChill.Interfaccia.EditorTools
             int gruppoUndo = Undo.GetCurrentGroup();
 
             // 1. Pannello senza sfondo: dietro deve vedersi la stanza 3D
-            var esistente = Object.FindFirstObjectByType<StanzaPanelUI>(FindObjectsInactive.Include);
+            var esistente = Object.FindAnyObjectByType<StanzaPanelUI>(FindObjectsInactive.Include);
             RectTransform pannello;
             if (esistente != null)
             {
@@ -177,7 +177,7 @@ namespace ToBeChill.Interfaccia.EditorTools
             so.ApplyModifiedProperties();
 
             // 5. UIManager: pannello e sfondo da nascondere nella stanza
-            var sfondo = Object.FindFirstObjectByType<ProceduralBgTexture>(FindObjectsInactive.Include);
+            var sfondo = Object.FindAnyObjectByType<ProceduralBgTexture>(FindObjectsInactive.Include);
             var soManager = new SerializedObject(manager);
             soManager.FindProperty("stanzaPanel").objectReferenceValue = ui;
             if (sfondo != null) soManager.FindProperty("sfondoInterfaccia").objectReferenceValue = sfondo.gameObject;

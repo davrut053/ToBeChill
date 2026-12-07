@@ -33,8 +33,8 @@ namespace ToBeChill.Interfaccia.EditorTools
                 return;
             }
 
-            var manager = Object.FindFirstObjectByType<UIManager>(FindObjectsInactive.Include);
-            var questionario = Object.FindFirstObjectByType<QuestionarioPanelUI>(FindObjectsInactive.Include);
+            var manager = Object.FindAnyObjectByType<UIManager>(FindObjectsInactive.Include);
+            var questionario = Object.FindAnyObjectByType<QuestionarioPanelUI>(FindObjectsInactive.Include);
             if (manager == null || questionario == null)
             {
                 EditorUtility.DisplayDialog("ToBeChill", "Servono UIManager e Panel_Questionario nella scena aperta.", "OK");
@@ -47,7 +47,7 @@ namespace ToBeChill.Interfaccia.EditorTools
             int gruppoUndo = Undo.GetCurrentGroup();
 
             // 1. Pannello: riusa quello esistente (svuotandolo) o ne crea uno nuovo
-            var esistente = Object.FindFirstObjectByType<ConsensoPanelUI>(FindObjectsInactive.Include);
+            var esistente = Object.FindAnyObjectByType<ConsensoPanelUI>(FindObjectsInactive.Include);
             RectTransform pannello;
             if (esistente != null)
             {

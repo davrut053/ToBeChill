@@ -42,8 +42,8 @@ namespace ToBeChill.Interfaccia.EditorTools
                 return;
             }
 
-            var manager = Object.FindFirstObjectByType<UIManager>(FindObjectsInactive.Include);
-            var consenso = Object.FindFirstObjectByType<ConsensoPanelUI>(FindObjectsInactive.Include);
+            var manager = Object.FindAnyObjectByType<UIManager>(FindObjectsInactive.Include);
+            var consenso = Object.FindAnyObjectByType<ConsensoPanelUI>(FindObjectsInactive.Include);
             if (manager == null || consenso == null)
             {
                 EditorUtility.DisplayDialog("ToBeChill",
@@ -224,7 +224,7 @@ namespace ToBeChill.Interfaccia.EditorTools
 
         private static NotificheUI CostruisciOverlay(Transform canvas, Sprite iconaForesta)
         {
-            var esistente = Object.FindFirstObjectByType<NotificheUI>(FindObjectsInactive.Include);
+            var esistente = Object.FindAnyObjectByType<NotificheUI>(FindObjectsInactive.Include);
             RectTransform overlay;
             if (esistente != null)
             {
@@ -328,7 +328,7 @@ namespace ToBeChill.Interfaccia.EditorTools
 
         private static void CollegaSessione(UIManager manager, MenuPanelUI menu, NotificheUI notifiche)
         {
-            var sessione = Object.FindFirstObjectByType<SessioneUtente>(FindObjectsInactive.Include);
+            var sessione = Object.FindAnyObjectByType<SessioneUtente>(FindObjectsInactive.Include);
             GameObject go;
             if (sessione != null) go = sessione.gameObject;
             else
@@ -381,7 +381,7 @@ namespace ToBeChill.Interfaccia.EditorTools
         /// <summary>Pannello a schermo intero: riusa quello esistente (svuotandolo) o lo crea.</summary>
         private static RectTransform PannelloVuoto<T>(string nome, Transform canvas, Transform dopo) where T : Component
         {
-            var esistente = Object.FindFirstObjectByType<T>(FindObjectsInactive.Include);
+            var esistente = Object.FindAnyObjectByType<T>(FindObjectsInactive.Include);
             RectTransform pannello;
             if (esistente != null)
             {

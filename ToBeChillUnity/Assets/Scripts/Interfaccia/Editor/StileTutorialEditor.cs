@@ -34,8 +34,8 @@ namespace ToBeChill.Interfaccia.EditorTools
         {
             if (!PreparaAsset()) return;
 
-            var manager = Object.FindFirstObjectByType<UIManager>(FindObjectsInactive.Include);
-            var menu = Object.FindFirstObjectByType<MenuPanelUI>(FindObjectsInactive.Include);
+            var manager = Object.FindAnyObjectByType<UIManager>(FindObjectsInactive.Include);
+            var menu = Object.FindAnyObjectByType<MenuPanelUI>(FindObjectsInactive.Include);
             if (manager == null || menu == null)
             {
                 EditorUtility.DisplayDialog("ToBeChill",
@@ -49,7 +49,7 @@ namespace ToBeChill.Interfaccia.EditorTools
             int gruppoUndo = Undo.GetCurrentGroup();
 
             // 1. Pannello
-            var esistente = Object.FindFirstObjectByType<TutorialPanelUI>(FindObjectsInactive.Include);
+            var esistente = Object.FindAnyObjectByType<TutorialPanelUI>(FindObjectsInactive.Include);
             RectTransform pannello;
             if (esistente != null)
             {
@@ -61,7 +61,7 @@ namespace ToBeChill.Interfaccia.EditorTools
             else
             {
                 pannello = Crea("Panel_Tutorial", canvas);
-                var notifiche = Object.FindFirstObjectByType<NotificheUI>(FindObjectsInactive.Include);
+                var notifiche = Object.FindAnyObjectByType<NotificheUI>(FindObjectsInactive.Include);
                 // Prima dell'overlay della sessione, che deve restare sopra a tutto
                 if (notifiche != null) pannello.SetSiblingIndex(notifiche.transform.GetSiblingIndex());
             }

@@ -17,7 +17,7 @@ namespace ToBeChill.Interfaccia.EditorTools
         [MenuItem("ToBeChill/UI/Aggiungi registro delle modifiche")]
         public static void Aggiungi()
         {
-            var sessione = Object.FindFirstObjectByType<SessioneUtente>(FindObjectsInactive.Include);
+            var sessione = Object.FindAnyObjectByType<SessioneUtente>(FindObjectsInactive.Include);
             if (sessione == null)
             {
                 EditorUtility.DisplayDialog("ToBeChill",

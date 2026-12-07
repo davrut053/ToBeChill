@@ -48,7 +48,8 @@ namespace ToBeChill.Interfaccia.EditorTools
                 if (s == null) { EditorUtility.DisplayDialog("ToBeChill", "Mancano le icone degli ambienti in Assets/UI/Sprites.", "OK"); return; }
             if (spunta == null) { EditorUtility.DisplayDialog("ToBeChill", "Manca Icona_Spunta.png in Assets/UI/Sprites.", "OK"); return; }
 
-            var pannelli = Object.FindObjectsByType<QuestionarioPanelUI>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+            var trovato = Object.FindAnyObjectByType<QuestionarioPanelUI>(FindObjectsInactive.Include);
+            var pannelli = trovato != null ? new[] { trovato } : new QuestionarioPanelUI[0];
             if (pannelli.Length == 0)
             {
                 EditorUtility.DisplayDialog("ToBeChill", "Nessun QuestionarioPanelUI nella scena aperta.", "OK");

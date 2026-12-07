@@ -61,7 +61,8 @@ namespace ToBeChill.Interfaccia.EditorTools
         {
             if (!PreparaAsset()) return;
 
-            var pannelli = Object.FindObjectsByType<AccountPanelUI>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+            var trovato = Object.FindAnyObjectByType<AccountPanelUI>(FindObjectsInactive.Include);
+            var pannelli = trovato != null ? new[] { trovato } : new AccountPanelUI[0];
             if (pannelli.Length == 0)
             {
                 EditorUtility.DisplayDialog("ToBeChill", "Nessun AccountPanelUI nella scena aperta.\nApri InterfacciaSandbox e riprova.", "OK");
@@ -214,7 +215,7 @@ namespace ToBeChill.Interfaccia.EditorTools
             var btnComeFunziona = PulsanteTesto(riga, "Btn_ComeFunziona", "Come funziona?", 20f, TextAlignmentOptions.MidlineRight);
 
             // 5. Sfondo procedurale con i colori del brand
-            var sfondo = Object.FindFirstObjectByType<ProceduralBgTexture>(FindObjectsInactive.Include);
+            var sfondo = Object.FindAnyObjectByType<ProceduralBgTexture>(FindObjectsInactive.Include);
             if (sfondo != null)
             {
                 var soSfondo = new SerializedObject(sfondo);

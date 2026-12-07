@@ -50,6 +50,12 @@ namespace ToBeChill.Interfaccia.Session
         public bool Attiva { get; private set; }
         public bool WebcamAttiva { get; private set; }
 
+        /// <summary>
+        /// Identificativo della sessione utente (per il registro). Resta lo stesso se la webcam viene
+        /// spenta e riaccesa: cambia solo con una nuova sessione (Avvia) e si azzera con Termina.
+        /// </summary>
+        public string IdSessione { get; private set; }
+
         private IProcessoAI processo;
 
         private void Awake()
@@ -118,6 +124,7 @@ namespace ToBeChill.Interfaccia.Session
         {
             Termina();
             Profilo = profilo ?? throw new ArgumentNullException(nameof(profilo));
+            IdSessione = DateTime.UtcNow.ToString("yyyyMMdd-HHmmss");
             Apri(consenso);
         }
 
@@ -142,6 +149,7 @@ namespace ToBeChill.Interfaccia.Session
         {
             if (Attiva || WebcamAttiva) Chiudi();
             else processo?.ArrestaAI();
+            IdSessione = null;
             if (notifiche != null) notifiche.Nascondi();
         }
 

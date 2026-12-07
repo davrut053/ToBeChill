@@ -54,8 +54,8 @@ namespace ToBeChill.Interfaccia.UI
                 case "low_quality": return "immagine poco chiara";
                 case "invalid_metrics": return "dati non validi";
                 case "frame_unavailable": return "webcam non disponibile";
-                case "stale":
-                case "timeout": return "nessun dato recente";
+                case "stale": return "fotogrammi non aggiornati";   // Python: nessun frame nuovo analizzato
+                case "timeout": return "nessun dato valido ricevuto"; // Unity: niente di valido in 500 ms
                 default: return "controlla la webcam";
             }
         }

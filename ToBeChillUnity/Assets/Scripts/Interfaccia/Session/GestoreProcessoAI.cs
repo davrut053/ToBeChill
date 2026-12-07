@@ -81,6 +81,12 @@ namespace ToBeChill.Interfaccia.Session
             }
             processo.BeginOutputReadLine();
             processo.BeginErrorReadLine();
+
+            // Lanciato da Unity, Python gira nascosto in background e Windows tende a dargli meno CPU,
+            // mentre l'editor in Play ne consuma molta: senza questo l'analisi può scendere sotto i 10 Hz
+            // e i pacchetti superano i 500 ms ammessi dal blocco 2.
+            try { processo.PriorityClass = ProcessPriorityClass.AboveNormal; }
+            catch (Exception e) { Debug.LogWarning($"[ProcessoAI] Priorità non modificata: {e.Message}"); }
         }
 
         public void ArrestaAI()
@@ -170,10 +176,49 @@ namespace ToBeChill.Interfaccia.Session
             return info;
         }
 
+        /// <summary>
+        /// Cerca un Python vero, senza affidarsi al comando "python": su Windows può essere il collegamento
+        /// al Microsoft Store (WindowsApps\python.exe), e Unity aperto dall'Hub può avere un PATH vecchio.
+        /// Ordine: .venv del repository, Python install manager, installer di python.org, launcher "py".
+        /// </summary>
         private static string TrovaPython(string radice)
         {
             string venv = Path.Combine(radice, ".venv", "Scripts", "python.exe");
-            return File.Exists(venv) ? venv : "python";
+            if (File.Exists(venv)) return venv;
+
+            string locale = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+
+            // Python install manager (Python 3.14+): %LOCALAPPDATA%\Python\pythoncore-3.xx-64\python.exe
+            string piu = TrovaPiuRecente(Path.Combine(locale, "Python"), "pythoncore-*");
+            if (piu != null) return piu;
+
+            // Installer classico di python.org: %LOCALAPPDATA%\Programs\Python\Python3xx\python.exe
+            string classico = TrovaPiuRecente(Path.Combine(locale, "Programs", "Python"), "Python3*");
+            if (classico != null) return classico;
+
+            // Launcher "py" (installato in Windows dall'installer ufficiale)
+            string windows = Environment.GetFolderPath(Environment.SpecialFolder.Windows);
+            string launcher = Path.Combine(windows, "py.exe");
+            if (File.Exists(launcher)) return launcher;
+
+            Debug.LogWarning("[ProcessoAI] Nessun Python trovato nei percorsi abituali: provo il comando 'python'. " +
+                             "Se fallisce, indica il percorso nel campo Python Editor.");
+            return "python";
+        }
+
+        /// <summary>python.exe nella sottocartella più recente (ordine alfabetico inverso) che rispetta il filtro.</summary>
+        private static string TrovaPiuRecente(string cartella, string filtro)
+        {
+            if (!Directory.Exists(cartella)) return null;
+            string[] candidate = Directory.GetDirectories(cartella, filtro);
+            Array.Sort(candidate, StringComparer.OrdinalIgnoreCase);
+            Array.Reverse(candidate);
+            foreach (string c in candidate)
+            {
+                string exe = Path.Combine(c, "python.exe");
+                if (File.Exists(exe)) return exe;
+            }
+            return null;
         }
 
         private int SafeExitCode()

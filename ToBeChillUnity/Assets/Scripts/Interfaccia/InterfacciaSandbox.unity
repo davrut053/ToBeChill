@@ -2939,7 +2939,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::ToBeChill.Interfaccia.Session.SessioneUtente
   decisioni: {fileID: 144927785}
   processoAIReale: {fileID: 1401026332}
-  usaProcessoFittizio: 1
+  usaProcessoFittizio: 0
   host: 127.0.0.1
   porta: 5055
   gestoreAmbiente: {fileID: 144927784}

@@ -170,7 +170,7 @@ namespace ToBeChill.Interfaccia.EditorTools
 
         // ---------------------------------------------------------------------
 
-        private static void SuperficieCard(RectTransform card)
+        internal static void SuperficieCard(RectTransform card)
         {
             var ombraRt = Crea("Ombra", card);
             Ignora(ombraRt);
@@ -186,7 +186,7 @@ namespace ToBeChill.Interfaccia.EditorTools
             Immagine(bordoCard, bordo, BordoCard, sliced: true, raggio: RaggioCard);
         }
 
-        private static void RigaInfo(RectTransform padre, string nome, Sprite icona, string titolo, string descrizione)
+        internal static void RigaInfo(RectTransform padre, string nome, Sprite icona, string titolo, string descrizione)
         {
             var riga = Crea(nome, padre);
             Orizzontale(riga, 18f, TextAnchor.MiddleLeft);
@@ -205,7 +205,7 @@ namespace ToBeChill.Interfaccia.EditorTools
             Testo(testi, "Txt_Descrizione", descrizione, medium, 17f, TestoCorpo, TextAlignmentOptions.MidlineLeft);
         }
 
-        private static Button PulsantePrimarioNuovo(RectTransform padre, string nome, string testo, Sprite icona)
+        internal static Button PulsantePrimarioNuovo(RectTransform padre, string nome, string testo, Sprite icona)
         {
             var rt = Crea(nome, padre);
             Ottieni<Image>(rt.gameObject).raycastTarget = true;
@@ -226,7 +226,7 @@ namespace ToBeChill.Interfaccia.EditorTools
             return btn;
         }
 
-        private static Button PulsanteContorno(RectTransform padre, string nome, string testo)
+        internal static Button PulsanteContorno(RectTransform padre, string nome, string testo)
         {
             var rt = Crea(nome, padre);
             var img = Immagine(rt, bordo, Color.white, sliced: true, raggio: RaggioCampo);
@@ -242,7 +242,7 @@ namespace ToBeChill.Interfaccia.EditorTools
         }
 
         /// <summary>Stessa larghezza per entrambe le scelte: nessuna delle due "spinta" più dell'altra.</summary>
-        private static void Larghezza(RectTransform rt)
+        internal static void Larghezza(RectTransform rt)
         {
             Dimensioni(rt, 300f, AltezzaCampo);
             Ottieni<LayoutElement>(rt.gameObject).flexibleWidth = 1f;

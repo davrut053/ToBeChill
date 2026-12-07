@@ -86,6 +86,26 @@ class Acquisizione(Thread):
             self.stop.wait(0.25)
 
 
+def esegui_anteprima(mostra, messaggio_avvio, messaggio_frame_mancante):
+    webcam = apri_webcam()
+    try:
+        if not webcam.isOpened():
+            print("Impossibile aprire la webcam.")
+            return
+        print(messaggio_avvio)
+        while True:
+            letto, frame = webcam.read()
+            if not letto:
+                print(messaggio_frame_mancante)
+                break
+            mostra(frame)
+            if (cv2.waitKey(1) & 0xFF) in (ord("q"), ord("Q")):
+                break
+    finally:
+        webcam.release()
+        cv2.destroyAllWindows()
+
+
 def main():
     if not consenso_locale():
         print("Webcam disattivata. Test terminato.")
@@ -94,31 +114,20 @@ def main():
         print(f"Modello YuNet mancante. Percorso previsto: {MODELLO}")
         return
     rilevatore = crea_rilevatore()
-    webcam = apri_webcam()
-    try:
-        if not webcam.isOpened():
-            print("Impossibile aprire la webcam.")
-            return
-        print("Webcam aperta. Premi Q nella finestra video per uscire.")
-        while True:
-            letto, frame = webcam.read()
-            if not letto:
-                print("La webcam non ha restituito un fotogramma.")
-                break
-            volti = rileva_volti(rilevatore, frame)
-            stato = "Nessun volto"
-            if volti is not None and len(volti) > 0:
-                stato = f"Volti rilevati: {len(volti)}"
-                for volto in volti:
-                    disegna_volto(frame, volto)
-            cv2.putText(frame, stato, (15, 30), cv2.FONT_HERSHEY_SIMPLEX,
-                        0.7, (255, 255, 255), 2, cv2.LINE_AA)
-            cv2.imshow("ToBeChill - Punti facciali", frame)
-            if cv2.waitKey(1) & 0xFF in (ord("q"), ord("Q")):
-                break
-    finally:
-        webcam.release()
-        cv2.destroyAllWindows()
+
+    def mostra(frame):
+        volti = rileva_volti(rilevatore, frame)
+        stato = "Nessun volto"
+        if volti is not None and len(volti) > 0:
+            stato = f"Volti rilevati: {len(volti)}"
+            for volto in volti:
+                disegna_volto(frame, volto)
+        cv2.putText(frame, stato, (15, 30), cv2.FONT_HERSHEY_SIMPLEX,
+                    0.7, (255, 255, 255), 2, cv2.LINE_AA)
+        cv2.imshow("ToBeChill - Punti facciali", frame)
+
+    esegui_anteprima(mostra, "Webcam aperta. Premi Q nella finestra video per uscire.",
+                     "La webcam non ha restituito un fotogramma.")
 
 
 if __name__ == "__main__":

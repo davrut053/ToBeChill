@@ -1,5 +1,11 @@
 .venv/
 __pycache__/
 *.pyc
+<<<<<<< HEAD
 backup_ui/
 ToBeChillUnity/ProjectSettings/Packages/com.unity.ai.assistant/
+=======
+# File generati dalla compilazione dei test .NET
+/TestsDecisioni/bin/
+/TestsDecisioni/obj/
+>>>>>>> origin/main

@@ -25,6 +25,9 @@ namespace ToBeChill.Interfaccia.Session
         public void EntraManualmente(Scena scena) =>
             Debug.Log($"[MockDecisioni] Ingresso manuale in scena: {scena}");
 
+        public void EsciScena() =>
+            Debug.Log("[MockDecisioni] EsciScena");
+
         public void RegolaManualmente(Scena scena, Parametro parametro, double valore) =>
             Debug.Log($"[MockDecisioni] Regolazione manuale -> {scena} | {parametro} = {valore:F2}");
     }

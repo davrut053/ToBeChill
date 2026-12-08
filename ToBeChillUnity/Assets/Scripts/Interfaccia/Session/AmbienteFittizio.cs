@@ -13,7 +13,7 @@ namespace ToBeChill.Interfaccia.Session
     /// All'integrazione si sostituisce con ControllerAmbiente del blocco 4 nel campo "Gestore Ambiente"
     /// di DecisionUnityAdapter e di SessioneUtente.
     /// </summary>
-    public class AmbienteFittizio : MonoBehaviour, IAmbiente
+    public class AmbienteFittizio : MonoBehaviour, IAmbiente, ISottoscrizioniAmbiente
     {
         [SerializeField, Range(0f, 1f)] private float valoreIniziale = 0.7f;
 
@@ -50,9 +50,22 @@ namespace ToBeChill.Interfaccia.Session
         public void EntraScena(Scena scena)
         {
             Debug.Log($"[AmbienteFittizio] EntraScena({scena})");
-            inTransizione = false;
-            scenaCorrente = null;
+            if (scenaCorrente == scena)
+            {
+                InviaStato();
+                return;
+            }
+
+            EsciScena();
             scenaDaCaricare = scena; // "caricamento" completato al prossimo frame
+        }
+
+        public void EsciScena()
+        {
+            if (inTransizione) ChiudiTransizione(Esito.interrotta, emettiStato: false);
+            scenaCorrente = null;
+            scenaDaCaricare = null;
+            valori.Clear();
         }
 
         public void ApplicaProfilo(Scena scena, Profilo profilo, double durataSec, PacchettoAI indicatori)
@@ -114,14 +127,14 @@ namespace ToBeChill.Interfaccia.Session
             if (k >= 1f) ChiudiTransizione(Esito.completata);
         }
 
-        private void ChiudiTransizione(Esito esito)
+        private void ChiudiTransizione(Esito esito, bool emettiStato = true)
         {
             inTransizione = false;
             string motivo = "profilo_" + profiloInCorso;
             foreach (var p in Parametri)
                 if (Math.Abs(partenza[p] - valori[p]) > 1e-9)
                     Notifica(scenaCorrente.Value, p, partenza[p], valori[p], Origine.automatica, motivo, esito, indicatoriTransizione);
-            InviaStato();
+            if (emettiStato) InviaStato();
         }
 
         private void Notifica(Scena scena, Parametro p, double prima, double dopo, Origine origine,

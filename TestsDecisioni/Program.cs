@@ -70,6 +70,8 @@ namespace ToBeChill.Tests
                 $"[AMBIENTE] Ingresso: {scena}");
         }
 
+        public void EsciScena() => ScenaRichiesta = null;
+
         public void ApplicaProfilo(
             Scena scena,
             Profilo profilo,

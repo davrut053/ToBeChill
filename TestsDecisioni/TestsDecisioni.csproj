@@ -10,7 +10,7 @@
     <PackageReference Include="Newtonsoft.Json"
                       Version="13.0.3" />
 
-    <Compile Include="../contracts/Contratti.cs" />
+    <Compile Include="../ToBeChillUnity/Assets/Scripts/Contracts/Contratti.cs" />
 
     <Compile
       Include="../ToBeChillUnity/Assets/Scripts/Decisioni/*.cs"

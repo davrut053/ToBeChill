@@ -79,7 +79,23 @@ namespace ToBeChill.Interfaccia.Persistence
         {
             if (!File.Exists(PercorsoFile)) return new ArchivioProfili();
             string json = File.ReadAllText(PercorsoFile);
-            return JsonUtility.FromJson<ArchivioProfili>(json) ?? new ArchivioProfili();
+            var archivio = JsonUtility.FromJson<ArchivioProfili>(json) ?? new ArchivioProfili();
+            foreach (var profilo in archivio.profili)
+                profilo.stimoliEsclusi = MigraEsclusioni(profilo.stimoliEsclusi);
+            return archivio;
+        }
+
+        private static string[] MigraEsclusioni(string[] stimoliEsclusi)
+        {
+            var esclusi = new HashSet<string>(stimoliEsclusi ?? Array.Empty<string>());
+            if (esclusi.Remove("audio_secondario")) esclusi.UnionWith(CatalogoStimoli.Suoni);
+            if (esclusi.Remove("animazioni_rapide")) esclusi.UnionWith(CatalogoStimoli.Movimento);
+            if (esclusi.Remove("luci_intense"))
+            {
+                esclusi.Add(CatalogoStimoli.Lucciole);
+                esclusi.Add(CatalogoStimoli.StelleCadenti);
+            }
+            return Array.FindAll(CatalogoStimoli.Tutti, esclusi.Contains);
         }
 
         private static void SalvaArchivio(ArchivioProfili archivio)

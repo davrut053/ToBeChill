@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Reflection;
 using UnityEngine;
 using ToBeChill.Contracts;
 using ToBeChill.Decisioni;
@@ -33,8 +32,7 @@ namespace ToBeChill.Interfaccia.Session
         [SerializeField] private int porta = 5055;
 
         [Header("Blocco 4 · Ambiente")]
-        [Tooltip("Lo stesso oggetto collegato come Gestore Ambiente in DecisionUnityAdapter: " +
-                 "AmbienteFittizio ora, ControllerAmbiente del blocco 4 dopo l'integrazione.")]
+        [Tooltip("Lo stesso gestore collegato a DecisionUnityAdapter, con supporto alle sottoscrizioni.")]
         [SerializeField] private MonoBehaviour gestoreAmbiente;
         [Tooltip("Componenti del blocco 3 che ricevono StatoAmbiente e ModificaApplicata (pannello stanza, registro).")]
         [SerializeField] private List<MonoBehaviour> ascoltatoriAmbiente = new List<MonoBehaviour>();
@@ -60,6 +58,7 @@ namespace ToBeChill.Interfaccia.Session
         public bool WebcamUsata { get; private set; }
 
         private IProcessoAI processo;
+        private readonly List<IEventiAmbiente> iscrittiAmbiente = new List<IEventiAmbiente>();
 
         private void Awake()
         {
@@ -75,41 +74,35 @@ namespace ToBeChill.Interfaccia.Session
 
         private void Start()
         {
-            // "4 -> 2 e 3": il blocco 2 e i pannelli del blocco 3 si iscrivono agli eventi dell'ambiente.
-            // In Start e non in Awake: ControllerAmbiente crea il suo motore in Awake.
-            if (decisioni != null) IscriviAllAmbiente(decisioni);
+            // Il motore dell'ambiente viene creato in Awake.
+            if (gestoreAmbiente == null || !(gestoreAmbiente is ISottoscrizioniAmbiente sottoscrizioni))
+            {
+                Debug.LogWarning("[Sessione] Collegare un gestore che implementa ISottoscrizioniAmbiente.");
+                return;
+            }
+
+            if (decisioni != null) IscriviAllAmbiente(sottoscrizioni, decisioni);
             foreach (var componente in ascoltatoriAmbiente)
             {
-                if (componente is IEventiAmbiente ascoltatore) IscriviAllAmbiente(ascoltatore);
-                else if (componente != null) Debug.LogWarning($"[Sessione] {componente.name} non implementa IEventiAmbiente.");
+                if (componente == null) continue;
+                if (componente is IEventiAmbiente ascoltatore) IscriviAllAmbiente(sottoscrizioni, ascoltatore);
+                else Debug.LogWarning($"[Sessione] {componente.name} non implementa IEventiAmbiente.");
             }
         }
 
-        /// <summary>
-        /// Chiama Registra(IEventiAmbiente) sul gestore dell'ambiente. Sia AmbienteFittizio sia
-        /// ControllerAmbiente (blocco 4) espongono questo metodo, ma il contratto non lo prevede:
-        /// per non dipendere dal blocco 4 a compilazione lo si cerca per nome.
-        /// (Da proporre al gruppo: un'interfaccia condivisa nei Contracts.)
-        /// </summary>
-        private void IscriviAllAmbiente(IEventiAmbiente ascoltatore)
+        private void IscriviAllAmbiente(ISottoscrizioniAmbiente sottoscrizioni, IEventiAmbiente ascoltatore)
         {
-            if (gestoreAmbiente == null)
-            {
-                Debug.LogWarning("[Sessione] Gestore Ambiente non collegato: nessuno riceverà StatoAmbiente.");
-                return;
-            }
-            MethodInfo registra = gestoreAmbiente.GetType().GetMethod("Registra", new[] { typeof(IEventiAmbiente) });
-            if (registra == null)
-            {
-                Debug.LogWarning($"[Sessione] {gestoreAmbiente.GetType().Name} non ha Registra(IEventiAmbiente).");
-                return;
-            }
-            registra.Invoke(gestoreAmbiente, new object[] { ascoltatore });
+            if (iscrittiAmbiente.Contains(ascoltatore)) return;
+            sottoscrizioni.Registra(ascoltatore);
+            iscrittiAmbiente.Add(ascoltatore);
         }
 
         private void OnDestroy()
         {
             if (processo is GestoreProcessoAI reale) reale.OnProcessoTerminato -= GestisciProcessoTerminato;
+            if (gestoreAmbiente != null && gestoreAmbiente is ISottoscrizioniAmbiente sottoscrizioni)
+                foreach (var ascoltatore in iscrittiAmbiente)
+                    sottoscrizioni.Rimuovi(ascoltatore);
             Termina();
         }
 
@@ -137,8 +130,16 @@ namespace ToBeChill.Interfaccia.Session
         {
             if (!Attiva) throw new InvalidOperationException("Nessuna sessione attiva.");
             if (consenso == WebcamAttiva) return;
+            var stanza = decisioni != null ? decisioni.ScenaDaRipristinare : null;
             Chiudi();
-            Apri(consenso);
+            try
+            {
+                Apri(consenso);
+            }
+            finally
+            {
+                RipristinaStanza(stanza);
+            }
         }
 
         /// <summary>Preferenze modificate dal menu: il blocco 2 sostituisce l'intero insieme.</summary>
@@ -148,10 +149,14 @@ namespace ToBeChill.Interfaccia.Session
             if (Attiva) InviaPreferenze();
         }
 
-        /// <summary>Fine sessione: ferma la webcam, chiude il ricevitore, nasconde le notifiche.</summary>
+        /// <summary>Fine sessione: esce dalla stanza, ferma la webcam e chiude il ricevitore.</summary>
         public void Termina()
         {
-            if (Attiva || WebcamAttiva) Chiudi();
+            if (Attiva || WebcamAttiva)
+            {
+                if (decisioni != null) decisioni.EsciScena();
+                Chiudi();
+            }
             else processo?.ArrestaAI();
             IdSessione = null;
             if (notifiche != null) notifiche.Nascondi();
@@ -213,9 +218,16 @@ namespace ToBeChill.Interfaccia.Session
         {
             if (atteso || !WebcamAttiva) return;
             Debug.LogWarning($"[Sessione] Webcam interrotta (codice {codice}): proseguo in modalità manuale.");
+            var stanza = decisioni != null ? decisioni.ScenaDaRipristinare : null;
             Chiudi();
             ApriInterno(false);
+            RipristinaStanza(stanza);
             OnWebcamInterrotta?.Invoke();
+        }
+
+        private void RipristinaStanza(Scena? stanza)
+        {
+            if (Attiva && stanza.HasValue) Azioni.EntraManualmente(stanza.Value);
         }
     }
 }

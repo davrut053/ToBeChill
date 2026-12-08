@@ -51,7 +51,7 @@ namespace ToBeChill.Interfaccia.UI
                 menuPanel.OnTutorial += GestisciRichiestaTutorial;
                 menuPanel.OnEsci += GestisciEsci;
             }
-            if (stanzaPanel != null) stanzaPanel.OnTornaAlMenu += MostraMenu;
+            if (stanzaPanel != null) stanzaPanel.OnTornaAlMenu += GestisciTornaAlMenu;
             if (feedbackPanel != null) feedbackPanel.OnConcluso += GestisciFeedbackConcluso;
             if (tutorialPanel != null) tutorialPanel.OnChiudi += GestisciChiusuraTutorial;
             if (sessione != null) sessione.OnWebcamInterrotta += GestisciWebcamInterrotta;
@@ -85,7 +85,7 @@ namespace ToBeChill.Interfaccia.UI
                 menuPanel.OnTutorial -= GestisciRichiestaTutorial;
                 menuPanel.OnEsci -= GestisciEsci;
             }
-            if (stanzaPanel != null) stanzaPanel.OnTornaAlMenu -= MostraMenu;
+            if (stanzaPanel != null) stanzaPanel.OnTornaAlMenu -= GestisciTornaAlMenu;
             if (feedbackPanel != null) feedbackPanel.OnConcluso -= GestisciFeedbackConcluso;
             if (tutorialPanel != null) tutorialPanel.OnChiudi -= GestisciChiusuraTutorial;
             if (sessione != null) sessione.OnWebcamInterrotta -= GestisciWebcamInterrotta;
@@ -203,6 +203,12 @@ namespace ToBeChill.Interfaccia.UI
             sessione.Azioni.EntraManualmente(scena);
         }
 
+        private void GestisciTornaAlMenu()
+        {
+            sessione.Azioni.EsciScena();
+            MostraMenu();
+        }
+
         private void GestisciPropostaAccettata(Scena scena)
         {
             // Il blocco 2 ha già chiesto l'ingresso al blocco 4 (Accetta)
@@ -286,10 +292,6 @@ namespace ToBeChill.Interfaccia.UI
             else if (stanzaPanel != null && stanzaPanel.gameObject.activeInHierarchy)
             {
                 stanzaPanel.WebcamInterrotta();
-                // La sessione del blocco 2 è stata riaperta e ha dimenticato la stanza corrente:
-                // si richiede di nuovo l'ingresso perché l'ambiente rimandi StatoAmbiente.
-                if (stanzaPanel.ScenaCorrente.HasValue)
-                    sessione.Azioni.EntraManualmente(stanzaPanel.ScenaCorrente.Value);
             }
         }
 

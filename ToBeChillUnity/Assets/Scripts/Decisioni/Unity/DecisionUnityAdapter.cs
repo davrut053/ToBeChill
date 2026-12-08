@@ -139,6 +139,13 @@ namespace ToBeChill.Decisioni
             Controller.Adattamento(abilitato);
         }
 
+        public Scena? ScenaDaRipristinare => runtime?.Controller.ScenaDaRipristinare;
+
+        public void EsciScena()
+        {
+            Controller.EsciScena();
+        }
+
         public void EntraManualmente(Scena scena)
         {
             Controller.EntraManualmente(scena);

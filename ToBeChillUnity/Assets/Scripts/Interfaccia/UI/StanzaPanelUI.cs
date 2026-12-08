@@ -70,7 +70,12 @@ namespace ToBeChill.Interfaccia.UI
                 voce.slider.onValueChanged.AddListener(valore => CursoreSpostato(parametro, v, valore));
             }
             tglAdattamento.onValueChanged.AddListener(CambiaAdattamento);
-            btnMenu.onClick.AddListener(() => OnTornaAlMenu?.Invoke());
+            btnMenu.onClick.AddListener(() =>
+            {
+                scena = null;
+                inAttesa.Clear();
+                OnTornaAlMenu?.Invoke();
+            });
             btnNascondi.onClick.AddListener(() => MostraComandi(false));
             btnMostra.onClick.AddListener(() => MostraComandi(true));
         }

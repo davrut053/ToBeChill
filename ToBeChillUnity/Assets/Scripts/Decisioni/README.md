@@ -28,7 +28,7 @@ Il Blocco 2 riceve via UDP gli indicatori elaborati dal modulo AI (Blocco 1), ve
 - Nessun cambio automatico di stanza senza accettazione. I comandi manuali hanno priorità; la ripresa degli adattamenti richiede riabilitazione esplicita.
 - Durata di transizione scelta nell'implementazione: 6 secondi (intervallo contrattuale 5–10 secondi).
 
-Riferimenti: `contracts/LEGGIMI.md`, `contracts/Contratti.cs`, `contracts/casi.json`.
+Riferimenti al protocollo in `contracts/LEGGIMI.md` e `contracts/casi.json`. Le firme C# sono in [Contratti.cs](../Contracts/Contratti.cs).
 
 ## Test indipendenti da Unity
 
@@ -83,7 +83,7 @@ Il requisito del 95% è soddisfatto in questa prova locale. Il test è stato rip
 
 ## Integrazione in Unity (da collaudare)
 
-1. Importare una sola copia dei contratti C# sotto `Assets/Scripts/Contracts/`, mantenendola identica a `contracts/Contratti.cs`.
+1. Usare i contratti C# già presenti in `Assets/Scripts/Contracts/`. Anche i test .NET compilano quella copia.
 2. Verificare che il Package Manager risolva `com.unity.nuget.newtonsoft-json`; la versione proposta, se assente, è 3.2.1. Lasciare a Unity l'aggiornamento di `packages-lock.json`.
 3. Aggiungere `DecisionUnityAdapter` a un GameObject che rimanga attivo durante la sessione e i cambi di stanza.
 4. Collegare le implementazioni di `INotificheUI` (Blocco 3) e `IAmbiente` (Blocco 4) tramite Inspector o `Configura(ui, ambiente)`.

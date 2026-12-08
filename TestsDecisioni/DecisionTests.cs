@@ -17,6 +17,7 @@ namespace ToBeChill.Tests
             public int Proposte;
             public int Ritiri;
             public int Ingressi;
+            public int Uscite;
             public int Sospensioni;
             public int Profili;
             public int Regolazioni;
@@ -54,6 +55,8 @@ namespace ToBeChill.Tests
             {
                 Ingressi++;
             }
+
+            public void EsciScena() => Uscite++;
 
             public void ApplicaProfilo(
                 Scena scena,
@@ -184,6 +187,7 @@ namespace ToBeChill.Tests
             TestDisattivazione();
             TestAdattamento();
             TestSenzaConsenso();
+            TestUscitaScena();
 
             Console.WriteLine();
             Console.WriteLine("==============================");
@@ -430,6 +434,29 @@ namespace ToBeChill.Tests
                 "Nessuna decisione automatica senza consenso");
 
             s.controller.FineSessione();
+        }
+
+        private static void TestUscitaScena()
+        {
+            Console.WriteLine("\n--- USCITA DALLA SCENA ---");
+            var s = new Scenario(false);
+            s.controller.EntraManualmente(Scena.foresta);
+            s.controller.EsciScena();
+            s.controller.EsciScena();
+
+            Verifica(s.mock.Uscite == 1 && !s.controller.ScenaDaRipristinare.HasValue,
+                "Uscita durante il caricamento: un solo comando ad Ambienti");
+
+            s.ScenaPronta(Scena.foresta);
+            s.controller.RegolaManualmente(Scena.foresta, Parametro.luminosita, 0.40);
+            Verifica(s.mock.Regolazioni == 0,
+                "Uno stato tardivo non riapre la scena chiusa");
+
+            s.controller.EntraManualmente(Scena.foresta);
+            s.ScenaPronta(Scena.foresta);
+            s.controller.RegolaManualmente(Scena.foresta, Parametro.luminosita, 0.40);
+            Verifica(s.mock.Regolazioni == 1,
+                "Dopo un nuovo ingresso le regolazioni tornano disponibili");
         }
 
         private static void Verifica(

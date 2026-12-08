@@ -36,6 +36,7 @@ namespace ToBeChill.Contracts
         void DisattivaSuggerimenti();
         void Adattamento(bool abilitato);
         void EntraManualmente(Scena scena);
+        void EsciScena();
         void RegolaManualmente(Scena scena, Parametro parametro, double valore);
     }
 
@@ -50,9 +51,15 @@ namespace ToBeChill.Contracts
     public interface IAmbiente {
         void Esclusioni(string[] stimoliEsclusi);
         void EntraScena(Scena scena);
+        void EsciScena();
         void ApplicaProfilo(Scena scena, Profilo profilo, double durataSec, PacchettoAI indicatori);
         void RegolaParametro(Scena scena, Parametro parametro, double valore);
         void SospendiAutomatico();
+    }
+
+    public interface ISottoscrizioniAmbiente {
+        void Registra(IEventiAmbiente ascoltatore);
+        void Rimuovi(IEventiAmbiente ascoltatore);
     }
 
     // 4 -> 2 e 3. Usare copie dei valori, mai riferimenti a oggetti di scena.

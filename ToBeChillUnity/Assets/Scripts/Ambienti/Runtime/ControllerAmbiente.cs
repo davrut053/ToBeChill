@@ -15,7 +15,7 @@ namespace ToBeChill.Ambienti
     /// in modo additivo.
     /// </summary>
     [DisallowMultipleComponent]
-    public sealed class ControllerAmbiente : MonoBehaviour, IAmbiente
+    public sealed class ControllerAmbiente : MonoBehaviour, IAmbiente, ISottoscrizioniAmbiente
     {
         [Serializable]
         public struct VoceScena
@@ -85,9 +85,20 @@ namespace ToBeChill.Ambienti
 
         public void EntraScena(Scena scena)
         {
-            if (scenaRichiesta == scena && (InCaricamento || Motore.ScenaCorrente == scena)) return;
             scenaRichiesta = scena;
-            if (!InCaricamento) StartCoroutine(Carica());
+            if (InCaricamento) return;
+
+            if (Motore.ScenaCorrente == scena)
+                Motore.EmettiStato();
+            else
+                StartCoroutine(Carica());
+        }
+
+        public void EsciScena()
+        {
+            scenaRichiesta = null;
+            if (!InCaricamento && scenaCaricata.IsValid() && scenaCaricata.isLoaded)
+                StartCoroutine(Carica());
         }
 
         public void ApplicaProfilo(Scena scena, Profilo profilo, double durataSec, PacchettoAI indicatori)
@@ -109,49 +120,66 @@ namespace ToBeChill.Ambienti
         IEnumerator Carica()
         {
             InCaricamento = true;
-            while (scenaRichiesta.HasValue)
+            DefinizioneStanza definizione = null;
+            try
             {
-                Scena obiettivo = scenaRichiesta.Value;
-                string nome = NomeUnity(obiettivo);
-                if (string.IsNullOrEmpty(nome))
+                while (true)
                 {
-                    Debug.LogError($"[Ambienti] Nessuna scena Unity associata a {obiettivo}", this);
+                    Motore.ScaricaStanza();
+                    stanza = null;
+                    if (scenaCaricata.IsValid() && scenaCaricata.isLoaded)
+                    {
+                        if (SceneManager.GetActiveScene() == scenaCaricata && gameObject.scene.isLoaded)
+                            SceneManager.SetActiveScene(gameObject.scene);
+                        yield return SceneManager.UnloadSceneAsync(scenaCaricata);
+                    }
+                    scenaCaricata = default;
+
+                    if (!scenaRichiesta.HasValue) break;
+
+                    Scena obiettivo = scenaRichiesta.Value;
+                    string nome = NomeUnity(obiettivo);
+                    if (string.IsNullOrEmpty(nome))
+                    {
+                        Debug.LogError($"[Ambienti] Nessuna scena Unity associata a {obiettivo}", this);
+                        break;
+                    }
+
+                    var op = SceneManager.LoadSceneAsync(nome, LoadSceneMode.Additive);
+                    if (op == null)
+                    {
+                        Debug.LogError($"[Ambienti] Impossibile caricare '{nome}': è nella lista scene della build?", this);
+                        break;
+                    }
+                    yield return op;
+                    scenaCaricata = SceneManager.GetSceneByName(nome);
+
+                    // Una richiesta nuova (anche di uscita) sostituisce quella appena caricata.
+                    if (scenaRichiesta != obiettivo) continue;
+
+                    stanza = StanzaConfig.TrovaIn(scenaCaricata);
+                    if (!stanza || !stanza.profili)
+                    {
+                        Debug.LogError($"[Ambienti] '{nome}' non contiene uno StanzaConfig con ProfiliScena assegnato", this);
+                        scenaRichiesta = null;
+                        continue;
+                    }
+
+                    SceneManager.SetActiveScene(scenaCaricata);
+                    stanza.Inizializza();
+                    stanza.ApplicaEsclusioni(esclusi);
+                    definizione = stanza.profili.CreaDefinizione(leggiProfiliJson);
+                    definizione.Scena = obiettivo;
                     break;
                 }
-
-                Motore.ScaricaStanza();
-                stanza = null;
-                if (scenaCaricata.IsValid() && scenaCaricata.isLoaded)
-                    yield return SceneManager.UnloadSceneAsync(scenaCaricata);
-
-                var op = SceneManager.LoadSceneAsync(nome, LoadSceneMode.Additive);
-                if (op == null)
-                {
-                    Debug.LogError($"[Ambienti] Impossibile caricare '{nome}': è nella lista scene della build?", this);
-                    break;
-                }
-                yield return op;
-                scenaCaricata = SceneManager.GetSceneByName(nome);
-
-                // È arrivata un'altra richiesta durante il caricamento: ricomincio.
-                if (scenaRichiesta != obiettivo) continue;
-
-                SceneManager.SetActiveScene(scenaCaricata);
-                stanza = StanzaConfig.TrovaIn(scenaCaricata);
-                if (!stanza || !stanza.profili)
-                {
-                    Debug.LogError($"[Ambienti] '{nome}' non contiene uno StanzaConfig con ProfiliScena assegnato", this);
-                    break;
-                }
-
-                stanza.Inizializza();
-                stanza.ApplicaEsclusioni(esclusi);
-                var def = stanza.profili.CreaDefinizione(leggiProfiliJson);
-                def.Scena = obiettivo;
-                Motore.CaricaStanza(def); // applica i valori iniziali ed emette StatoAmbiente
-                break;
             }
-            InCaricamento = false;
+            finally
+            {
+                InCaricamento = false;
+            }
+
+            // StatoAmbiente può provocare subito un comando di adattamento dal blocco 2.
+            if (definizione != null) Motore.CaricaStanza(definizione);
         }
 
         string NomeUnity(Scena s)

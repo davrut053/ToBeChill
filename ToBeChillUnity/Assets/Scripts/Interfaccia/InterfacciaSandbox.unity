@@ -2956,10 +2956,21 @@ MonoBehaviour:
   m_GameObject: {fileID: 144927782}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 2e111a36a92eaaf43b24ef4ef1397cb2, type: 3}
+  m_Script: {fileID: 11500000, guid: 32f9884b97ba1394594ad36fb01e8b7c, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::ToBeChill.Interfaccia.Session.AmbienteFittizio
-  valoreIniziale: 0.7
+  m_EditorClassIdentifier: ToBeChill.Ambienti::ToBeChill.Ambienti.ControllerAmbiente
+  scene:
+  - scena: 0
+    nomeScenaUnity: Foresta
+  - scena: 1
+    nomeScenaUnity: GiardinoZen
+  - scena: 2
+    nomeScenaUnity: CieloStellato
+  - scena: 3
+    nomeScenaUnity: PratoAlba
+  leggiProfiliJson: 1
+  apriAllAvvio: 0
+  stanzaIniziale: 0
 --- !u!114 &144927785
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -40913,7 +40924,7 @@ GameObject:
   - component: {fileID: 2000611406}
   m_Layer: 0
   m_Name: Main Camera
-  m_TagString: MainCamera
+  m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
@@ -40925,7 +40936,7 @@ AudioListener:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 2000611405}
-  m_Enabled: 1
+  m_Enabled: 0
 --- !u!20 &2000611407
 Camera:
   m_ObjectHideFlags: 0
@@ -40962,10 +40973,10 @@ Camera:
   field of view: 60
   orthographic: 0
   orthographic size: 5
-  m_Depth: -1
+  m_Depth: -2
   m_CullingMask:
     serializedVersion: 2
-    m_Bits: 4294967295
+    m_Bits: 0
   m_RenderingPath: -1
   m_TargetTexture: {fileID: 0}
   m_TargetDisplay: 0

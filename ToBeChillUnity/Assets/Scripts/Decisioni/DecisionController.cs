@@ -48,6 +48,8 @@ namespace ToBeChill.Decisioni
             parametriCorrenti =
                 new Dictionary<Parametro, double>();
 
+        public Scena? ScenaDaRipristinare => scenaInCaricamento ?? scenaCorrente;
+
         // Ultimo pacchetto AI utilizzabile
         private PacchettoAI ultimoPacchetto;
 
@@ -479,6 +481,21 @@ namespace ToBeChill.Decisioni
             RichiediIngresso(scena);
         }
 
+        public void EsciScena()
+        {
+            if (!sessioneAttiva || !ScenaDaRipristinare.HasValue)
+                return;
+
+            adattamentoAbilitato = false;
+            scenaCorrente = null;
+            scenaInCaricamento = null;
+            ultimoProfilo = null;
+            parametriCorrenti.Clear();
+
+            RitiraPropostaAttiva();
+            ambiente.EsciScena();
+        }
+
         private void RichiediIngresso(Scena scena)
         {
             ambiente.SospendiAutomatico();
@@ -546,8 +563,7 @@ namespace ToBeChill.Decisioni
                 return;
             }
 
-            if (scenaInCaricamento.HasValue &&
-                scenaInCaricamento.Value != scena)
+            if (ScenaDaRipristinare != scena)
             {
                 return;
             }

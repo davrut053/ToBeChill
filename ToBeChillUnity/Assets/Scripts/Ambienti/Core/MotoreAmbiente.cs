@@ -248,7 +248,7 @@ namespace ToBeChill.Ambienti.Core
             ValoreCambiato?.Invoke(p, v);
         }
 
-        void EmettiStato()
+        public void EmettiStato()
         {
             if (stanza == null) return;
             var s = stanza.Scena;

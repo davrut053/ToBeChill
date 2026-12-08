@@ -1,0 +1,21 @@
+{
+    "name": "ToBeChill.Ambienti",
+    "rootNamespace": "ToBeChill.Ambienti",
+    "references": [
+        "ToBeChill.Contracts",
+        "ToBeChill.Ambienti.Core",
+        "ToBeChill.Stimoli",
+        "Unity.RenderPipelines.Core.Runtime",
+        "Unity.RenderPipelines.Universal.Runtime",
+        "Unity.InputSystem"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

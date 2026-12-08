@@ -1,0 +1,5 @@
+{
+    "iniziale": { "luminosita": 0.85, "saturazione": 0.80, "volume_secondario": 0.70, "velocita_animazioni": 0.60 },
+    "moderato": { "luminosita": 0.70, "saturazione": 0.65, "volume_secondario": 0.45, "velocita_animazioni": 0.45 },
+    "minimo":   { "luminosita": 0.55, "saturazione": 0.50, "volume_secondario": 0.20, "velocita_animazioni": 0.25 }
+}

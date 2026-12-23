@@ -113,6 +113,14 @@ namespace ToBeChill.Tests
 
             JObject p = Pacchetto();
 
+            p["schema_version"] = "1.1";
+            Verifica(!Valida(p), "Schema 1.1 scartato");
+
+            p = Pacchetto();
+            p["altered_state_score"] = 0.98;
+            Verifica(!Valida(p), "Formula precedente scartata con schema 1.2");
+
+            p = Pacchetto();
             p["schema_version"] = "2.0";
 
             Verifica(
@@ -496,7 +504,7 @@ namespace ToBeChill.Tests
             Verifica(!ValidaTesto(json.Replace("\"sequence_id\":1", "\"sequence_id\":+1")),
                 "Segno positivo iniziale rifiutato");
 
-            Verifica(!ValidaTesto(json.Replace("\"1.1\"", "\"1\\x2e1\"")),
+            Verifica(!ValidaTesto(json.Replace("\"1.2\"", "\"1\\x2e2\"")),
                 "Escape non standard rifiutato");
 
             Verifica(!ValidaTesto(json.Insert(1, "\"sequence_id\":1,")),
@@ -511,7 +519,7 @@ namespace ToBeChill.Tests
             JObject p = Pacchetto(id, BaseUtc + tempo);
             p["valence"] = alto ? -0.7 : 0.0;
             p["arousal"] = alto ? 0.7 : 0.0;
-            p["altered_state_score"] = alto ? 0.98 : 0.0;
+            p["altered_state_score"] = alto ? 0.49 : 0.0;
             p["dominant_expression"] = alto ? "anger" : "neutral";
 
             return new CampioneRicevuto(

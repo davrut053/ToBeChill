@@ -10,7 +10,7 @@ namespace ToBeChill.Interfaccia.Session
     /// <summary>
     /// Implementazione reale di IProcessoAI (contratto 3 -> 1).
     /// Avvia il processo Python del blocco 1 solo dopo il consenso espresso nella GUI e lo arresta
-    /// a fine sessione con "STOP" su stdin (come verifica_blocco1.py), liberando la webcam.
+    /// a fine sessione con "STOP" su stdin (come verifica_efficientnet.py), liberando la webcam.
     /// Se il processo non risponde entro il tempo previsto viene terminato.
     /// </summary>
     public class GestoreProcessoAI : MonoBehaviour, IProcessoAI
@@ -19,7 +19,7 @@ namespace ToBeChill.Interfaccia.Session
         [Tooltip("Vuoto = .venv\\Scripts\\python.exe nella radice del repository se esiste, altrimenti 'python' dal PATH.")]
         [SerializeField] private string pythonEditor = "";
         [Tooltip("Script del blocco 1, relativo alla radice del repository.")]
-        [SerializeField] private string scriptEditor = "test_ferplus.py";
+        [SerializeField] private string scriptEditor = "test_efficientnet.py";
 
         [Header("Build Windows (release)")]
         [Tooltip("Eseguibile AI impacchettato dal blocco 1, relativo alla cartella di ToBeChill.exe.")]

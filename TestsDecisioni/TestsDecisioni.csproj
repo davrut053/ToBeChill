@@ -16,7 +16,7 @@
       Include="../ToBeChillUnity/Assets/Scripts/Decisioni/*.cs"
       Exclude="../ToBeChillUnity/Assets/Scripts/Decisioni/UdpReceiverTest.cs" />
 
-    <None Include="../contracts/casi.json"
+    <None Include="../contracts/v12/casi.json"
           Link="casi.json"
           CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>

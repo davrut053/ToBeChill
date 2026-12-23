@@ -17,9 +17,9 @@ namespace ToBeChill.Decisioni
     public class DecisionEngine
     {
         // Soglie decisionali
-        private const double SogliaModerata = 0.25;
-        private const double SogliaAlta = 0.55;
-        private const double SogliaIpoAlta = 0.40;
+        private const double SogliaModerata = 0.125;
+        private const double SogliaAlta = 0.275;
+        private const double SogliaIpoAlta = 0.20;
 
         // Classificazione del pacchetto AI
         public Fascia Classifica(PacchettoAI pacchetto)
@@ -41,7 +41,7 @@ namespace ToBeChill.Decisioni
             double S = pacchetto.altered_state_score.Value;
 
             // 3. Indice di ipoattivazione negativa
-            double Sipo = 2 * Math.Max(0.0, -V)
+            double Sipo = Math.Max(0.0, -V)
                             * Math.Max(0.0, -A);
 
             // 4. Fascia di ipoattivazione negativa alta

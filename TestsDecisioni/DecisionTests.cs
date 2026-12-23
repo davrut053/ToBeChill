@@ -129,7 +129,7 @@ namespace ToBeChill.Tests
 
                     PacchettoAI p = new PacchettoAI
                     {
-                        schema_version = "1.1",
+                        schema_version = "1.2",
                         sequence_id = ++sequenza,
 
                         capture_timestamp_unix_ms =
@@ -146,7 +146,7 @@ namespace ToBeChill.Tests
                         arousal = a,
 
                         altered_state_score =
-                            2 * Math.Max(0, -v) *
+                            Math.Max(0, -v) *
                                 Math.Max(0, a),
 
                         dominant_expression =
@@ -184,7 +184,7 @@ namespace ToBeChill.Tests
             }
 
             // Ipoattivazione negativa persistente
-            // S = 0; Sipo = 0.70
+            // S = 0; Sipo = 0.35
             public void IpoAlto()
             {
                 Invia(-0.7, -0.5, 11, "sadness");
@@ -486,7 +486,7 @@ namespace ToBeChill.Tests
                 s.mock.Profili == 2,
                 "Ripresa dopo riabilitazione esplicita");
 
-            // Fascia moderata: S = 0.40
+            // Fascia moderata: S = 0.20
             s.Invia(-0.5, 0.4, 11);
 
             Verifica(
@@ -968,7 +968,12 @@ namespace ToBeChill.Tests
                 Fascia.Bassa,
                 null);
 
-            // Sipo = 0.39: sotto soglia
+            VerificaEmozione("S sotto la soglia moderata", "anger", -1, 0.12499, Fascia.Bassa, null);
+            VerificaEmozione("S sulla soglia moderata", "anger", -1, 0.125, Fascia.Moderata, null);
+            VerificaEmozione("S sotto la soglia alta", "anger", -1, 0.27499, Fascia.Moderata, null);
+            VerificaEmozione("S sulla soglia alta", "anger", -1, 0.275, Fascia.Alta, Scena.foresta);
+
+            // Sipo = 0.195: sotto soglia
             VerificaEmozione(
                 "Ipoattivazione sotto soglia",
                 "sadness",
@@ -977,7 +982,7 @@ namespace ToBeChill.Tests
                 Fascia.Bassa,
                 null);
 
-            // Sipo = 0.40: sulla soglia
+            // Sipo = 0.20: sulla soglia
             VerificaEmozione(
                 "Ipoattivazione sulla soglia",
                 "sadness",
@@ -986,7 +991,7 @@ namespace ToBeChill.Tests
                 Fascia.IpoAlta,
                 Scena.prato_alba);
 
-            // Sipo = 0.41: sopra soglia
+            // Sipo = 0.205: sopra soglia
             VerificaEmozione(
                 "Ipoattivazione sopra soglia",
                 "sadness",
@@ -1016,7 +1021,7 @@ namespace ToBeChill.Tests
                 arousal = a,
 
                 altered_state_score =
-                    2 * Math.Max(0, -v) *
+                    Math.Max(0, -v) *
                         Math.Max(0, a),
 
                 dominant_expression = espressione,

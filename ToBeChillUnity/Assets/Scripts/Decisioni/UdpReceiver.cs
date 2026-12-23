@@ -96,6 +96,9 @@ namespace ToBeChill.Decisioni
                 while (running)
                 {
                     byte[] data = client.Receive(ref sender);
+                    // Close può sbloccare Receive con un buffer vuoto durante Stop.
+                    if (!running)
+                        break;
 
                     long timestamp =
                         DateTimeOffset.UtcNow

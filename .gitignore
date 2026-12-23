@@ -1,4 +1,5 @@
 .venv/
+/models/enet_b0_8_va_mtl.onnx
 __pycache__/
 *.pyc
 backup_ui/

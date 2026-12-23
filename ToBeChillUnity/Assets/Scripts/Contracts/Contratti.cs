@@ -10,7 +10,7 @@ namespace ToBeChill.Contracts
     public enum Esito { completata, interrotta }
     public enum Segnale { disabilitato, attesa, recupero, valido, perso }
 
-    // DTO del JSON 1.1: il parser deve verificare la presenza di tutti i campi
+    // DTO del JSON 1.2: il parser deve verificare la presenza di tutti i campi
     // prima della conversione. Anche i campi null devono essere presenti.
     public sealed class PacchettoAI {
         public string schema_version;

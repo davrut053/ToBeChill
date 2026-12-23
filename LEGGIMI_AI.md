@@ -8,7 +8,7 @@ Apri la radice della repository in VS Code e usa un terminale nella sua radice.
 
 ```powershell
 py -3.12 -m venv .venv
-.\.venv\Scripts\python.exe -m pip install -r requirements.txt -r requirements_efficientnet.txt
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
 .\.venv\Scripts\python.exe scarica_modello_ai.py
 ```
 
@@ -34,14 +34,16 @@ Il benchmark misura 100 iterazioni dopo 10 di riscaldamento. La pipeline include
 
 Dopo il clipping in [-1,1] e il filtro EMA (tau 0,35 s, scadenza 0,5 s), inviamo altered_state_score = max(0,-V) × max(0,A). Le soglie iniziali sono 0,125 e 0,275 incluse nella fascia superiore, con persistenza di 1 s. La trasformazione conserva le decisioni a parità di coordinate. Le prestazioni su persone reali richiedono ulteriori prove.
 
-Il valore diagnostico s_ipo = max(0,-V) × max(0,-A) resta locale. Il Modulo 2 potrà ricostruirlo con gli stessi V e A senza nuovi campi JSON. Nessun suggerimento automatico per la tristezza viene introdotto in questa fase.
+Il valore diagnostico s_ipo = max(0,-V) × max(0,-A) resta locale. Il Modulo 2 lo ricostruisce da V e A. Se raggiunge 0,20 per almeno un secondo può proporre il prato all’alba.
 
 - python -m unittest -v test_contratto_v12 verifica dominio, soglie, persistenza, versione e casi JSON.
 - python verifica_immagini.py usa i PNG presenti nella cartella locale emozioni (facoltativa).
 - python contracts/v12/simula.py ricevi avvia un ricevitore UDP sulla porta 5055. Avvia test_efficientnet.py in un altro terminale.
-- contracts/v12/casi.json contiene esempi per il nuovo contratto. Le azioni C# sono attese future.
+- contracts/v12/casi.json contiene esempi per il nuovo contratto. I test C# leggono questi casi.
 
-La versione 1.1 e i suoi test restano disponibili separatamente per il ricevitore attuale. Prima di collegare la 1.2 a Unity aggiornare PacketValidator.cs (versione e formula), DecisionEngine.cs (soglie), test C# e GestoreProcessoAI.cs (scriptEditor e impostazioni serializzate). Non usare il validatore 1.1 per la nuova pipeline.
+Unity Editor usa test_efficientnet.py dalla radice della repository. Completa prima la preparazione Python e avvia la scena InterfacciaSandbox senza altri processi sulla porta 5055. Gli strumenti 1.1 nella radice di contracts sono riservati alle prove storiche isolate.
+
+Per una build Windows esegui da PowerShell ./crea_ai_windows.ps1 -CartellaBuild "C:\percorso\build" indicando la cartella contenente ToBeChill.exe. Il processo deve restare in modalità console per ricevere STOP. Il launcher nasconde la finestra. Verifica la build su Windows prima della distribuzione.
 
 ## Origine dei pesi
 

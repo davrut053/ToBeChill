@@ -60,10 +60,10 @@ namespace ToBeChill.Ambienti.Tests
         // Pacchetto di casi.json (blocco4.a_0ms)
         static PacchettoAI PacchettoAlto() => new PacchettoAI
         {
-            schema_version = "1.1", sequence_id = 1,
+            schema_version = "1.2", sequence_id = 1,
             capture_timestamp_unix_ms = T0, sent_timestamp_unix_ms = T0,
             tracking_valid = true, metrics_valid = true, quality_flag = "ok",
-            valence = -0.7, arousal = 0.7, altered_state_score = 0.98,
+            valence = -0.7, arousal = 0.7, altered_state_score = 0.49,
             dominant_expression = "anger", max_model_probability = 1.0
         };
 
@@ -116,7 +116,7 @@ namespace ToBeChill.Ambienti.Tests
             Assert.IsNotNull(m.Indicatori);
             Assert.AreNotSame(pacchetto, m.Indicatori, "Va passata una copia");
             Assert.AreEqual(1L, m.Indicatori.sequence_id);
-            Assert.AreEqual(0.98, m.Indicatori.altered_state_score.Value, Tolleranza);
+            Assert.AreEqual(0.49, m.Indicatori.altered_state_score.Value, Tolleranza);
 
             // volume_a_6000ms: il valore resta congelato
             orologio.OraUnixMs = T0 + 6000;

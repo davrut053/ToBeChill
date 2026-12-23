@@ -19,16 +19,17 @@ Il Blocco 2 riceve via UDP gli indicatori elaborati dal modulo AI (Blocco 1), ve
 
 ## Protocollo e regole condivise
 
-- UDP IPv4 su `127.0.0.1:5055`, un oggetto JSON UTF-8 per datagramma, schema `1.1`, frequenza nominale 10 Hz.
+- UDP IPv4 su `127.0.0.1:5055`, un oggetto JSON UTF-8 per datagramma, schema `1.2`, frequenza nominale 10 Hz.
 - Freschezza massima 500 ms; pacchetti scartati e acquisizioni ripetute non rinnovano la freschezza.
 - Stabilizzazione del segnale e persistenza della fascia: 1000 ms, senza doppia attesa.
-- Fascia alta: S >= 0.55, V < 0 e A > 0; proposta della foresta se ammessa e profilo `minimo` se l'adattamento è abilitato e la scena pronta.
-- Fascia moderata: 0.25 <= S < 0.55; profilo `moderato` alle medesime condizioni. Fascia bassa: nessun nuovo profilo.
+- S = max(0,-V) × max(0,A). Se Sipo = max(0,-V) × max(0,-A) raggiunge 0.20 per un secondo, proporre il prato all’alba senza applicare profili automatici.
+- Fascia alta: S >= 0.275, V < 0 e A > 0; proposta della foresta se ammessa e profilo `minimo` se l'adattamento è abilitato e la scena pronta.
+- Fascia moderata: 0.125 <= S < 0.275; profilo `moderato` alle medesime condizioni. Fascia bassa: nessun nuovo profilo.
 - Una proposta per episodio alto; perdita del segnale: ritiro delle proposte e sospensione degli automatismi.
 - Nessun cambio automatico di stanza senza accettazione. I comandi manuali hanno priorità; la ripresa degli adattamenti richiede riabilitazione esplicita.
 - Durata di transizione scelta nell'implementazione: 6 secondi (intervallo contrattuale 5–10 secondi).
 
-Riferimenti al protocollo in `contracts/LEGGIMI.md` e `contracts/casi.json`. Le firme C# sono in [Contratti.cs](../Contracts/Contratti.cs).
+Riferimenti al protocollo in `contracts/LEGGIMI.md` e `contracts/v12/casi.json`. Le firme C# sono in [Contratti.cs](../Contracts/Contratti.cs).
 
 ## Test indipendenti da Unity
 
@@ -49,12 +50,12 @@ dotnet run --project TestsDecisioni/TestsDecisioni.csproj -- udp
 Quando il listener è pronto, avviare nel secondo terminale:
 
 ```powershell
-python contracts/simula.py invia
+python contracts/v12/simula.py invia
 ```
 
 Per il test della latenza ripetere la procedura usando `-- latenza` al posto di `-- udp`. Non eseguire simultaneamente due listener sulla porta 5055.
 
-## Risultati confermati (3 dicembre 2026)
+## Risultati storici prima della migrazione 1.2 (3 dicembre 2026)
 
 | Prova | Esito |
 |---|---|
@@ -95,5 +96,3 @@ Il requisito del 95% è soddisfatto in questa prova locale. Il test è stato rip
 - Verificare che il branch consegnato contenga le correzioni finali e i test aggiornati.
 - Compilare e collaudare l'adattatore in Unity con i Blocchi 3 e 4.
 - Ripetere la misurazione di latenza con il produttore AI reale.
-
-Nota: il contratto richiede sia S in [0,1] sia S = 2 max(0,-V) max(0,A); per alcuni valori ammessi di V e A la formula supera 1. L'eventuale limitazione o altra convenzione deve essere concordata con il Blocco 1, non introdotta unilateralmente.

@@ -86,8 +86,8 @@ namespace ToBeChill.Ambienti.Prove
             GUILayout.BeginHorizontal();
             GUILayout.Label($"Durata {durataSec:0.0} s", GUILayout.Width(90));
             durataSec = GUILayout.HorizontalSlider(durataSec, 5f, 10f, GUILayout.Width(120));
-            if (GUILayout.Button("Profilo moderato")) InviaProfilo(Profilo.moderato, 0.40);
-            if (GUILayout.Button("Profilo minimo")) InviaProfilo(Profilo.minimo, 0.98);
+            if (GUILayout.Button("Profilo moderato")) InviaProfilo(Profilo.moderato, 0.20);
+            if (GUILayout.Button("Profilo minimo")) InviaProfilo(Profilo.minimo, 0.49);
             if (GUILayout.Button("Sospendi")) controller.SospendiAutomatico();
             GUILayout.EndHorizontal();
 
@@ -122,10 +122,10 @@ namespace ToBeChill.Ambienti.Prove
             if (!controller.ScenaCorrente.HasValue) return;
             // Pacchetto sintetico come in casi.json (V=-0.7, A=0.7 per il minimo).
             long ora = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
-            double a = Math.Sqrt(s / 2.0);
+            double a = Math.Sqrt(s);
             var p = new PacchettoAI
             {
-                schema_version = "1.1", sequence_id = 1,
+                schema_version = "1.2", sequence_id = 1,
                 capture_timestamp_unix_ms = ora, sent_timestamp_unix_ms = ora,
                 tracking_valid = true, metrics_valid = true, quality_flag = "ok",
                 valence = -a, arousal = a, altered_state_score = s,

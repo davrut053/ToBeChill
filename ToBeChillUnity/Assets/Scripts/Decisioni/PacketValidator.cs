@@ -14,7 +14,7 @@ namespace ToBeChill.Decisioni
 
         private long ultimaSequenza = 0;
 
-        // Campi obbligatori del protocollo JSON 1.1
+        // Campi obbligatori del protocollo JSON 1.2
         private static readonly string[] CampiObbligatori =
         {
             "schema_version",
@@ -124,7 +124,7 @@ namespace ToBeChill.Decisioni
                 PacchettoAI p = obj.ToObject<PacchettoAI>();
 
                 // 4. Controllo della versione del protocollo
-                if (p.schema_version != "1.1")
+                if (p.schema_version != "1.2")
                     return Rifiuta("versione_errata", out causa);
 
                 // 5. Controllo della sequenza
@@ -236,7 +236,6 @@ namespace ToBeChill.Decisioni
 
                     // Verifica della formula condivisa di S
                     double sAtteso =
-                        2.0 *
                         Math.Max(0, -p.valence.Value) *
                         Math.Max(0, p.arousal.Value);
 

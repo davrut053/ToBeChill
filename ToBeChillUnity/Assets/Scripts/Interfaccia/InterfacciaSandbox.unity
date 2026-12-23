@@ -29202,7 +29202,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ToBeChill.Interfaccia.Session.GestoreProcessoAI
   pythonEditor: 
-  scriptEditor: test_ferplus.py
+  scriptEditor: test_efficientnet.py
   eseguibileBuild: ai/ToBeChillAI.exe
   attesaArrestoSec: 4
   mostraOutputPython: 0

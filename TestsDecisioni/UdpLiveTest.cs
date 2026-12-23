@@ -97,7 +97,7 @@ namespace ToBeChill.Tests
                     "Indirizzo: 127.0.0.1:5055");
 
                 Console.WriteLine(
-                    "Avviare simula.py nel secondo terminale.");
+                    "Avviare python contracts/v12/simula.py invia nel secondo terminale.");
 
                 Stopwatch clock = Stopwatch.StartNew();
 

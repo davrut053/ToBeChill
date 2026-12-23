@@ -1,4 +1,4 @@
-"""ToBeChill: classificazione FERPlus sui ritagli validi della webcam."""
+"""ToBeChill: classificazione EfficientNet sui ritagli validi della webcam."""
 import argparse
 import json
 import socket
@@ -10,32 +10,22 @@ from time import monotonic, time_ns
 import cv2
 import numpy as np
 
-from test_preprocessing import MODELLO, analizza_frame
+import onnxruntime as ort
+
+from test_preprocessing_efficientnet import MODELLO, analizza_frame
 from test_webcam import Acquisizione, consenso_locale, crea_rilevatore
 
-MODELLO_FERPLUS = MODELLO.with_name("emotion-ferplus-8.onnx")
-CLASSI = ("neutral", "happiness", "surprise", "sadness",
-          "anger", "disgust", "fear", "contempt")
-
-
-# Coordinate (valence, arousal) del prototipo nello stesso ordine di CLASSI.
-COORDINATE_VA = np.array([
-    (0.00, 0.00),    # neutral
-    (0.75, 0.55),    # happiness
-    (0.20, 0.75),    # surprise
-    (-0.70, -0.50),  # sadness
-    (-0.70, 0.70),   # anger
-    (-0.70, 0.25),   # disgust
-    (-0.75, 0.65),   # fear
-    (-0.45, 0.10),   # contempt
-])
+MODELLO_EFFICIENTNET = MODELLO.with_name("enet_b0_8_va_mtl.onnx")
+# Ordine delle otto uscite di HSEmotion. Le ultime due sono V e A.
+CLASSI = ("anger", "contempt", "disgust", "fear",
+          "happiness", "neutral", "sadness", "surprise")
 
 
 INTERVALLO_OUTPUT_S = 1.0
 TAU_EMA_S = 0.35
 SCADENZA_S = 0.5
-SOGLIA_MODERATA = 0.25
-SOGLIA_ALTA = 0.55
+SOGLIA_MODERATA = 0.125
+SOGLIA_ALTA = 0.275
 PERSISTENZA_S = 1.0  # Valore iniziale da calibrare nelle prove del prototipo.
 
 
@@ -49,7 +39,7 @@ class CalcolatoreVAS:
         self.reset()
 
     def reset(self):
-        self.filtrate = None
+        self.va = None
         self.ultimo_tempo = None
         self.interrompi()
 
@@ -59,26 +49,34 @@ class CalcolatoreVAS:
         self.inizio_candidata = None
         self.confermata = None
 
-    def aggiorna(self, probabilita, tempo):
-        """Riceve il vettore dopo softmax e restituisce metriche e diagnostica del frame."""
+    def aggiorna(self, probabilita, va, tempo):
+        """Riceve le probabilità e le stime V-A e restituisce metriche e diagnostica del frame."""
         p = np.asarray(probabilita, dtype=float)
         if (p.shape != (len(CLASSI),) or not np.isfinite(p).all()
                 or np.any(p < 0) or not np.isclose(p.sum(), 1, atol=1e-6, rtol=0)):
             self.interrompi()
-            raise ValueError("Distribuzione FERPlus non valida.")
+            raise ValueError("Distribuzione EfficientNet non valida.")
         if not np.isfinite(tempo) or (self.ultimo_tempo is not None and tempo <= self.ultimo_tempo):
             self.reset()
             raise ValueError("Timestamp non valido.")
+        va = np.asarray(va, dtype=float)
+        if va.shape != (2,) or not np.isfinite(va).all():
+            raise ValueError("Valence o arousal non validi")
+        # La testa di regressione può superare gli estremi del contratto.
+        va = np.clip(va, -1.0, 1.0)
         p = p / p.sum()
         if self.ultimo_tempo is None or tempo - self.ultimo_tempo > SCADENZA_S:
             self.interrompi()
-            self.filtrate = p.copy()
+            self.va = va.copy()
         else:
             alpha = -np.expm1(-(tempo - self.ultimo_tempo) / self.tau)
-            self.filtrate += alpha * (p - self.filtrate)
+            self.va += alpha * (va - self.va)
         self.ultimo_tempo = tempo
-        v, a = map(float, self.filtrate @ COORDINATE_VA)
-        s = 2 * max(0.0, -v) * max(0.0, a)
+        v, a = map(float, self.va)
+        # EMA su coordinate limitate a [-1, 1]. Entrambi gli indici sono in [0, 1].
+        negativo = max(0.0, -v)
+        s = negativo * max(0.0, a)
+        s_ipo = negativo * max(0.0, -a)
         if s >= SOGLIA_ALTA:
             fascia = "alta"
         elif s >= SOGLIA_MODERATA:
@@ -95,6 +93,7 @@ class CalcolatoreVAS:
         positive = p[p > 0]
         return {
             "valence": v, "arousal": a, "altered_state_score": s,
+            "s_ipo": s_ipo,  # Solo diagnostica locale, escluso dallo schema UDP.
             "fascia_confermata": self.confermata,
             "dominant_expression": CLASSI[int(np.argmax(p))],
             "max_model_probability": float(ordinate[-1]),
@@ -103,19 +102,28 @@ class CalcolatoreVAS:
         }
 
 
+def carica_rete():
+    opzioni = ort.SessionOptions()
+    opzioni.intra_op_num_threads = 1
+    rete = ort.InferenceSession(str(MODELLO_EFFICIENTNET), opzioni,
+                                providers=["CPUExecutionProvider"])
+    classifica(rete, np.zeros((1, 3, 224, 224), dtype=np.float32))
+    return rete
+
+
 def classifica(rete, tensore):
-    """Calcola gli otto punteggi normalizzati nell'ordine di CLASSI."""
-    rete.setInput(tensore)
-    logits = rete.forward().reshape(-1)
-    if logits.size != len(CLASSI) or not np.isfinite(logits).all():
-        raise ValueError("Uscita FERPlus inattesa: servono otto valori finiti.")
-    pesi = np.exp(logits - np.max(logits))
-    return pesi / pesi.sum()
+    nome = rete.get_inputs()[0].name
+    risultato = rete.run(None, {nome: tensore})[0]
+    if risultato.shape != (1, 10) or not np.isfinite(risultato).all():
+        raise ValueError("Attesa una riga di 8 logits, valence e arousal")
+    logits = risultato[0, :8].astype(float)
+    pesi = np.exp(logits - logits.max())
+    return pesi / pesi.sum(), risultato[0, 8:].astype(float)
 
 
 def crea_messaggio(sequence_id, acquisizione_ms, emissione_ms, numero_volti,
                    ritaglio_valido, metriche, obsoleto):
-    """Serializza lo stato del singolo fotogramma secondo lo schema UDP 1.1."""
+    """Serializza lo stato del singolo fotogramma secondo lo schema UDP 1.2."""
     if acquisizione_ms is None:
         qualita = "frame_unavailable"
     elif obsoleto:
@@ -132,7 +140,7 @@ def crea_messaggio(sequence_id, acquisizione_ms, emissione_ms, numero_volti,
         qualita = "ok"
 
     messaggio = {
-        "schema_version": "1.1",
+        "schema_version": "1.2",
         "sequence_id": sequence_id,
         "capture_timestamp_unix_ms": acquisizione_ms,
         "sent_timestamp_unix_ms": emissione_ms,
@@ -216,13 +224,13 @@ def main():
         print(f"Modello mancante: {MODELLO}", file=sys.stderr)
         return 1
 
-    if not MODELLO_FERPLUS.is_file():
-        print(f"Modello FERPlus mancante: {MODELLO_FERPLUS}", file=sys.stderr)
+    if not MODELLO_EFFICIENTNET.is_file():
+        print(f"Modello EfficientNet mancante: {MODELLO_EFFICIENTNET}", file=sys.stderr)
         return 1
     try:
-        rete = cv2.dnn.readNetFromONNX(str(MODELLO_FERPLUS))
-    except cv2.error as errore:
-        print(f"Impossibile caricare FERPlus. Controlla il download: {errore}", file=sys.stderr)
+        rete = carica_rete()
+    except Exception as errore:
+        print(f"Impossibile caricare EfficientNet. Controlla il download: {errore}", file=sys.stderr)
         return 1
 
     rilevatore = crea_rilevatore()
@@ -251,8 +259,8 @@ def main():
             metriche = None
             if tensore is not None:
                 try:
-                    probabilita = classifica(rete, tensore)
-                    metriche = calcolatore.aggiorna(probabilita, tempo_frame)
+                    probabilita, va = classifica(rete, tensore)
+                    metriche = calcolatore.aggiorna(probabilita, va, tempo_frame)
                 except (ValueError, cv2.error):
                     calcolatore.interrompi()
             elif numero > 1:
@@ -277,3 +285,4 @@ def main():
 
 if __name__ == "__main__":
     sys.exit(main())
+

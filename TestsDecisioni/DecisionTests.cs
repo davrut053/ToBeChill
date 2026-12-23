@@ -188,6 +188,7 @@ namespace ToBeChill.Tests
             TestAdattamento();
             TestSenzaConsenso();
             TestUscitaScena();
+            TestPropostaStessaScena();
 
             Console.WriteLine();
             Console.WriteLine("==============================");
@@ -241,6 +242,54 @@ namespace ToBeChill.Tests
                 "Nuove preferenze sostituiscono le precedenti");
 
             s.controller.FineSessione();
+        }
+
+        // TEST: nessuna proposta della stanza gia' aperta
+        private static void TestPropostaStessaScena()
+        {
+            Console.WriteLine(
+                "\n--- PROPOSTA DELLA STANZA GIA' APERTA ---");
+
+            Scenario s = new Scenario();
+
+            // L'utente sta caricando la Foresta
+            s.controller.EntraManualmente(Scena.foresta);
+            s.Alto();
+
+            Verifica(
+                s.mock.Proposte == 0,
+                "Nessuna proposta della Foresta durante il suo caricamento");
+
+            // L'utente e' nella Foresta
+            s.ScenaPronta(Scena.foresta);
+            s.Alto();
+
+            Verifica(
+                s.mock.Proposte == 0,
+                "Nessuna proposta della Foresta con l'utente gia' nella Foresta");
+
+            // Uscito dalla stanza, la proposta torna possibile
+            s.controller.EsciScena();
+            s.Alto();
+
+            Verifica(
+                s.mock.Proposte == 1,
+                "Proposta emessa dopo l'uscita dalla Foresta");
+
+            s.controller.FineSessione();
+
+            // In un'altra stanza la Foresta resta proponibile
+            Scenario s2 = new Scenario();
+
+            s2.controller.EntraManualmente(Scena.giardino_zen);
+            s2.ScenaPronta(Scena.giardino_zen);
+            s2.Alto();
+
+            Verifica(
+                s2.mock.Proposte == 1,
+                "Foresta proposta mentre l'utente e' nel Giardino zen");
+
+            s2.controller.FineSessione();
         }
 
         // TEST 2: gestione di Ignora

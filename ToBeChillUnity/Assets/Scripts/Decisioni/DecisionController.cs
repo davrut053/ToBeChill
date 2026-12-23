@@ -291,10 +291,14 @@ namespace ToBeChill.Decisioni
             Scena? proposta =
                 engine.SelezionaProposta(fascia);
 
+            // Non si propone la stanza in cui l'utente
+            // si trova gia' o che sta caricando: la
+            // proposta resta possibile dopo l'uscita
             if (suggerimentiAbilitati &&
                 !propostaGiaEmessa &&
                 proposta.HasValue &&
-                !sceneEscluse.Contains(proposta.Value))
+                !sceneEscluse.Contains(proposta.Value) &&
+                ScenaDaRipristinare != proposta.Value)
             {
                 long id = prossimoIdProposta++;
 

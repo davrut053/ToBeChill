@@ -37,6 +37,7 @@ namespace ToBeChill.Decisioni
         // Gestione delle proposte
         private long prossimoIdProposta = 1;
         private long? propostaAttiva;
+        private Scena? scenaPropostaAttiva;
         private bool propostaGiaEmessa;
 
         // Stato dell'ambiente
@@ -89,6 +90,7 @@ namespace ToBeChill.Decisioni
 
             prossimoIdProposta = 1;
             propostaAttiva = null;
+            scenaPropostaAttiva = null;
             propostaGiaEmessa = false;
 
             ultimoPacchetto = null;
@@ -207,14 +209,21 @@ namespace ToBeChill.Decisioni
 
             ultimoPacchetto = CopiaPacchetto(pacchetto);
 
-            // Una variazione di fascia permette
-            // una nuova valutazione del profilo
+            // Una variazione di fascia conclude
+            // l'episodio precedente e permette
+            // una nuova valutazione delle decisioni
             if (monitor.FasciaCorrente != fasciaPrecedente)
+            {
                 ultimoProfilo = null;
+                propostaGiaEmessa = false;
 
-            // L'uscita dalla fascia alta conclude
-            // l'episodio precedente
-            if (monitor.FasciaCorrente != Fascia.Alta)
+                RitiraPropostaAttiva();
+            }
+
+            // Soltanto le fasce Alta e IpoAlta
+            // possono generare suggerimenti
+            if (monitor.FasciaCorrente != Fascia.Alta &&
+                monitor.FasciaCorrente != Fascia.IpoAlta)
             {
                 propostaGiaEmessa = false;
 
@@ -303,12 +312,19 @@ namespace ToBeChill.Decisioni
                 long id = prossimoIdProposta++;
 
                 propostaAttiva = id;
+                scenaPropostaAttiva = proposta.Value;
                 propostaGiaEmessa = true;
+
+                // Motivazione distinta in base
+                // alla fascia emotiva persistente
+                string motivo = fascia == Fascia.IpoAlta
+                    ? "ipoalta_persistente"
+                    : "alta_persistente";
 
                 ui.Proposta(
                     id,
                     proposta.Value,
-                    "alta_persistente");
+                    motivo);
             }
 
             // Verifica della possibilita' di
@@ -380,9 +396,11 @@ namespace ToBeChill.Decisioni
             ambiente.Esclusioni(
                 (string[])this.stimoliEsclusi.Clone());
 
-            // La Foresta potrebbe non essere
+            // La scena proposta potrebbe non essere
             // piu' compatibile con le preferenze
-            if (this.sceneEscluse.Contains(Scena.foresta))
+            if (scenaPropostaAttiva.HasValue &&
+                this.sceneEscluse.Contains(
+                    scenaPropostaAttiva.Value))
             {
                 RitiraPropostaAttiva();
             }
@@ -403,14 +421,23 @@ namespace ToBeChill.Decisioni
         {
             if (!sessioneAttiva ||
                 propostaAttiva != idProposta ||
-                sceneEscluse.Contains(Scena.foresta))
+                !scenaPropostaAttiva.HasValue ||
+                sceneEscluse.Contains(
+                    scenaPropostaAttiva.Value))
             {
                 return;
             }
 
+            // Memorizza la destinazione prima
+            // di ritirare la proposta
+            Scena destinazione =
+                scenaPropostaAttiva.Value;
+
             RitiraPropostaAttiva();
 
-            RichiediIngresso(Scena.foresta);
+            // Ingresso nella scena effettivamente
+            // proposta e accettata dall'utente
+            RichiediIngresso(destinazione);
         }
 
         public void Ignora(long idProposta)
@@ -431,11 +458,15 @@ namespace ToBeChill.Decisioni
         private void RitiraPropostaAttiva()
         {
             if (!propostaAttiva.HasValue)
+            {
+                scenaPropostaAttiva = null;
                 return;
+            }
 
             long id = propostaAttiva.Value;
 
             propostaAttiva = null;
+            scenaPropostaAttiva = null;
 
             ui.RitiraProposta(id);
         }

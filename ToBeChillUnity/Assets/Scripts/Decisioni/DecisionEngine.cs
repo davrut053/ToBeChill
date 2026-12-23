@@ -1,4 +1,3 @@
-
 using System;
 using ToBeChill.Contracts;
 
@@ -11,7 +10,8 @@ namespace ToBeChill.Decisioni
         Bassa,
         Moderata,
         Alta,
-        NonAzionabile
+        NonAzionabile,
+        IpoAlta
     }
 
     public class DecisionEngine
@@ -19,6 +19,7 @@ namespace ToBeChill.Decisioni
         // Soglie decisionali
         private const double SogliaModerata = 0.25;
         private const double SogliaAlta = 0.55;
+        private const double SogliaIpoAlta = 0.40;
 
         // Classificazione del pacchetto AI
         public Fascia Classifica(PacchettoAI pacchetto)
@@ -39,19 +40,29 @@ namespace ToBeChill.Decisioni
             double A = pacchetto.arousal.Value;
             double S = pacchetto.altered_state_score.Value;
 
-            // 3. Fascia bassa
+            // 3. Indice di ipoattivazione negativa
+            double Sipo = 2 * Math.Max(0.0, -V)
+                            * Math.Max(0.0, -A);
+
+            // 4. Fascia di ipoattivazione negativa alta
+            if (Sipo >= SogliaIpoAlta)
+            {
+                return Fascia.IpoAlta;
+            }
+
+            // 5. Fascia bassa
             if (S < SogliaModerata)
             {
                 return Fascia.Bassa;
             }
 
-            // 4. Fascia moderata
+            // 6. Fascia moderata
             if (S < SogliaAlta)
             {
                 return Fascia.Moderata;
             }
 
-            // 5. Fascia alta
+            // 7. Fascia alta
             if (S >= SogliaAlta && V < 0 && A > 0)
             {
                 return Fascia.Alta;
@@ -79,12 +90,17 @@ namespace ToBeChill.Decisioni
         // Individuazione della stanza da suggerire
         public Scena? SelezionaProposta(Fascia fascia)
         {
-            if (fascia == Fascia.Alta)
+            switch (fascia)
             {
-                return Scena.foresta;
-            }
+                case Fascia.Alta:
+                    return Scena.foresta;
 
-            return null;
+                case Fascia.IpoAlta:
+                    return Scena.prato_alba;
+
+                default:
+                    return null;
+            }
         }
     }
 }

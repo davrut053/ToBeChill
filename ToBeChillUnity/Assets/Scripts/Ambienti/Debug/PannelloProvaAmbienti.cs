@@ -104,6 +104,14 @@ namespace ToBeChill.Ambienti.Prove
             }
 
             GUILayout.BeginHorizontal();
+            GUILayout.Label($"Sensibilità visuale ({GuardaIntorno.SensibilitaUtente:0.00})", GUILayout.Width(200));
+            float sens = GUILayout.HorizontalSlider(GuardaIntorno.SensibilitaUtente,
+                GuardaIntorno.SensibilitaMin, GuardaIntorno.SensibilitaMax, GUILayout.Width(200));
+            if (!Mathf.Approximately(sens, GuardaIntorno.SensibilitaUtente)) GuardaIntorno.ImpostaSensibilita(sens);
+            if (GUILayout.Button("Normale")) GuardaIntorno.ImpostaSensibilita(1f);
+            GUILayout.EndHorizontal();
+
+            GUILayout.BeginHorizontal();
             GUILayout.Label("Esclusi (virgole):", GUILayout.Width(110));
             esclusiTesto = GUILayout.TextField(esclusiTesto, GUILayout.Width(300));
             if (GUILayout.Button("Invia"))

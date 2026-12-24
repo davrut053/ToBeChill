@@ -18,7 +18,7 @@ namespace ToBeChill.Ambienti
         [Tooltip("Gradi di rotazione per pixel di movimento del mouse")]
         [Min(0f)] public float sensibilita = 0.12f;
 
-        [Tooltip("Velocità massima di rotazione in gradi al secondo")]
+        [Tooltip("Velocità massima di rotazione in gradi al secondo (viene moltiplicata per la sensibilità dell'utente)")]
         [Min(1f)] public float velocitaMassima = 90f;
 
         [Tooltip("Tempo in secondi per raggiungere la direzione voluta: più alto = più morbido")]
@@ -33,6 +33,33 @@ namespace ToBeChill.Ambienti
 
         [Tooltip("Nasconde e blocca il cursore mentre si tiene premuto il tasto destro")]
         public bool bloccaCursore = true;
+
+        // ------------------------------------------------ sensibilità scelta dall'utente
+        const string ChiaveSalvataggio = "ToBeChill.SensibilitaVisuale";
+        public const float SensibilitaMin = 0.25f, SensibilitaMax = 3f;
+        static float? sensibilitaUtente;
+
+        /// <summary>
+        /// Moltiplicatore della sensibilità scelto dall'utente (1 = normale, 0.25 = lento,
+        /// 3 = veloce). Vale per tutte le stanze e resta salvato anche dopo la chiusura.
+        /// Il Blocco 3 può collegarci il suo slider: GuardaIntorno.ImpostaSensibilita(valore).
+        /// </summary>
+        public static float SensibilitaUtente
+        {
+            get
+            {
+                if (!sensibilitaUtente.HasValue)
+                    sensibilitaUtente = Mathf.Clamp(PlayerPrefs.GetFloat(ChiaveSalvataggio, 1f), SensibilitaMin, SensibilitaMax);
+                return sensibilitaUtente.Value;
+            }
+        }
+
+        public static void ImpostaSensibilita(float valore)
+        {
+            sensibilitaUtente = Mathf.Clamp(valore, SensibilitaMin, SensibilitaMax);
+            PlayerPrefs.SetFloat(ChiaveSalvataggio, sensibilitaUtente.Value);
+            PlayerPrefs.Save();
+        }
 
         float yaw, pitch, yawObiettivo, pitchObiettivo, velYaw, velPitch;
         bool cursoreBloccato;
@@ -50,24 +77,25 @@ namespace ToBeChill.Ambienti
         void Update()
         {
             float dt = Time.unscaledDeltaTime;
+            float k = SensibilitaUtente;
             LeggiInput(out bool premuto, out Vector2 mouse, out Vector2 frecce);
 
             if (premuto)
             {
-                yawObiettivo += mouse.x * sensibilita;
-                pitchObiettivo += mouse.y * sensibilita;
+                yawObiettivo += mouse.x * sensibilita * k;
+                pitchObiettivo += mouse.y * sensibilita * k;
             }
             if (frecceTastiera)
             {
-                yawObiettivo += frecce.x * velocitaFrecce * dt;
-                pitchObiettivo += frecce.y * velocitaFrecce * dt;
+                yawObiettivo += frecce.x * velocitaFrecce * k * dt;
+                pitchObiettivo += frecce.y * velocitaFrecce * k * dt;
             }
             pitchObiettivo = Mathf.Clamp(pitchObiettivo, limiteVerticale.x, limiteVerticale.y);
 
             if (bloccaCursore) ImpostaCursore(premuto);
 
-            yaw = Mathf.SmoothDampAngle(yaw, yawObiettivo, ref velYaw, morbidezza, velocitaMassima, dt);
-            pitch = Mathf.SmoothDamp(pitch, pitchObiettivo, ref velPitch, morbidezza, velocitaMassima, dt);
+            yaw = Mathf.SmoothDampAngle(yaw, yawObiettivo, ref velYaw, morbidezza, velocitaMassima * k, dt);
+            pitch = Mathf.SmoothDamp(pitch, pitchObiettivo, ref velPitch, morbidezza, velocitaMassima * k, dt);
             transform.localRotation = Quaternion.Euler(-pitch, yaw, 0f);
         }
 

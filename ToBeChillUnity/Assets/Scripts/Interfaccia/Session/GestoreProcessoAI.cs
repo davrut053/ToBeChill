@@ -35,6 +35,14 @@ namespace ToBeChill.Interfaccia.Session
 
         public bool InEsecuzione => processo != null && !processo.HasExited;
 
+        /// <summary>
+        /// Spiegazione per l'utente dell'ultima chiusura inattesa, ricavata dall'errore stampato da Python
+        /// (modello mancante, librerie mancanti...). Null se il processo non ha indicato una causa nota.
+        /// </summary>
+        public string MotivoUltimaChiusura { get; private set; }
+
+        private volatile string ultimoErrore;
+
         private Process processo;
         private bool arrestoRichiesto;
         private volatile bool terminatoInBackground;
@@ -53,6 +61,8 @@ namespace ToBeChill.Interfaccia.Session
 
             arrestoRichiesto = false;
             terminatoInBackground = false;
+            ultimoErrore = null;
+            MotivoUltimaChiusura = null;
             var nuovo = new Process { StartInfo = info, EnableRaisingEvents = true };
             processo = nuovo;
             processo.OutputDataReceived += (_, e) =>
@@ -61,7 +71,9 @@ namespace ToBeChill.Interfaccia.Session
             };
             processo.ErrorDataReceived += (_, e) =>
             {
-                if (!string.IsNullOrEmpty(e.Data)) Debug.LogWarning($"[AI] {e.Data}");
+                if (string.IsNullOrEmpty(e.Data)) return;
+                Debug.LogWarning($"[AI] {e.Data}");
+                if (MotivoNoto(e.Data) != null) ultimoErrore = e.Data;
             };
             processo.Exited += (_, __) =>
             {
@@ -129,6 +141,19 @@ namespace ToBeChill.Interfaccia.Session
             }
         }
 
+        /// <summary>Traduce i messaggi d'errore noti del blocco 1 in un testo comprensibile.</summary>
+        private static string MotivoNoto(string riga)
+        {
+            if (string.IsNullOrEmpty(riga)) return null;
+            if ((riga.Contains("Modello") && riga.Contains("mancante")) || riga.Contains("Impossibile caricare"))
+                return "Mancano i file del modello di riconoscimento: scaricali seguendo le istruzioni del modulo AI.";
+            if (riga.Contains("No module named") || riga.Contains("ModuleNotFoundError"))
+                return "Mancano alcune librerie Python: installa requirements.txt nell'ambiente .venv del progetto.";
+            if (riga.Contains("Errore UDP"))
+                return "Il modulo di analisi non riesce a inviare i dati: forse un altro programma usa la porta 5055.";
+            return null;
+        }
+
         private void Update()
         {
             // L'evento Exited arriva su un altro thread: lo inoltriamo sul thread principale.
@@ -138,6 +163,7 @@ namespace ToBeChill.Interfaccia.Session
             bool atteso = arrestoRichiesto;
             int codice = codiceUscita;
             if (!atteso) Debug.LogWarning($"[ProcessoAI] Il processo si è chiuso da solo (codice {codice}).");
+            MotivoUltimaChiusura = atteso ? null : MotivoNoto(ultimoErrore);
 
             processo.Dispose();
             processo = null;

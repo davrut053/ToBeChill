@@ -43,6 +43,9 @@ namespace ToBeChill.Interfaccia.Session
         /// <summary>La webcam si è fermata da sola: la sessione prosegue in modalità manuale.</summary>
         public event Action OnWebcamInterrotta;
 
+        /// <summary>Causa dell'ultima interruzione della webcam, se il blocco 1 l'ha indicata (altrimenti null).</summary>
+        public string MotivoInterruzione { get; private set; }
+
         public IAzioniSessione Azioni { get; private set; }
         public ProfiloUtente Profilo { get; private set; }
         public bool Attiva { get; private set; }
@@ -217,6 +220,7 @@ namespace ToBeChill.Interfaccia.Session
         private void GestisciProcessoTerminato(int codice, bool atteso)
         {
             if (atteso || !WebcamAttiva) return;
+            MotivoInterruzione = processo is GestoreProcessoAI reale ? reale.MotivoUltimaChiusura : null;
             Debug.LogWarning($"[Sessione] Webcam interrotta (codice {codice}): proseguo in modalità manuale.");
             var stanza = decisioni != null ? decisioni.ScenaDaRipristinare : null;
             Chiudi();

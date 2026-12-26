@@ -224,7 +224,7 @@ namespace ToBeChill.Interfaccia.UI
                 return;
             }
             MostraSolo(stanzaPanel.gameObject);
-            stanzaPanel.Apri(scena, sessione.Azioni, sessione.WebcamAttiva, ingressoManuale);
+            stanzaPanel.Apri(scena, sessione.Azioni, sessione.WebcamAttiva, ingressoManuale, sessione.Profilo ?? profiloCorrente);
         }
 
         private void GestisciCambiaWebcam(bool accendi)

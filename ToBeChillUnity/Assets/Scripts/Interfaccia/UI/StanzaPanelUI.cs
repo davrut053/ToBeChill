@@ -1,15 +1,19 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 using ToBeChill.Contracts;
+using ToBeChill.Ambienti;
+using ToBeChill.Interfaccia.Persistence;
 
 namespace ToBeChill.Interfaccia.UI
 {
     /// <summary>
     /// Comandi dentro la stanza: quattro cursori (valori 0..1, contratto RegolaManualmente),
-    /// interruttore degli adattamenti automatici e ritorno al menu. Non copre lo schermo:
+    /// interruttore degli adattamenti automatici, velocità della visuale (GuardaIntorno del blocco 4)
+    /// e ritorno al menu. Non copre lo schermo:
     /// è una scheda in basso a sinistra che si può nascondere.
     /// Riceve StatoAmbiente/ModificaApplicata dall'ambiente (iscritto da SessioneUtente).
     /// </summary>
@@ -35,6 +39,13 @@ namespace ToBeChill.Interfaccia.UI
         [SerializeField] private TMP_Text txtAdattamentoDescrizione;
         [SerializeField] private TMP_Text txtNota;
 
+        [Header("Visuale")]
+        [Tooltip("Velocità con cui si ruota la visuale (tasto destro + mouse o frecce). " +
+                 "Vale per tutte le stanze e viene salvata nel profilo dell'utente.")]
+        [SerializeField] private Slider sldVisuale;
+        [SerializeField] private TMP_Text txtVisuale;
+        [SerializeField] private Button btnVisualeNormale;
+
         [Header("Navigazione")]
         [SerializeField] private GameObject comandi;
         [SerializeField] private Button btnMenu;
@@ -50,6 +61,7 @@ namespace ToBeChill.Interfaccia.UI
         public event Action OnTornaAlMenu;
 
         private IAzioniSessione azioni;
+        private ProfiloUtente profilo;
         private Scena? scena;
         private bool pronta;
         private bool webcamAttiva;
@@ -58,6 +70,12 @@ namespace ToBeChill.Interfaccia.UI
 
         private readonly Dictionary<Parametro, double> inAttesa = new Dictionary<Parametro, double>();
         private float prossimoInvio;
+
+        // La velocità della visuale viene salvata su disco a ogni modifica: mentre si trascina
+        // il cursore la si applica al massimo una volta per intervallo, come gli altri cursori.
+        private float? visualeInAttesa;
+        private float prossimoInvioVisuale;
+        private static readonly CultureInfo Italiano = CultureInfo.GetCultureInfo("it-IT");
 
         private void Awake()
         {
@@ -78,6 +96,17 @@ namespace ToBeChill.Interfaccia.UI
             });
             btnNascondi.onClick.AddListener(() => MostraComandi(false));
             btnMostra.onClick.AddListener(() => MostraComandi(true));
+
+            if (sldVisuale != null)
+            {
+                sldVisuale.minValue = GuardaIntorno.SensibilitaMin;
+                sldVisuale.maxValue = GuardaIntorno.SensibilitaMax;
+                sldVisuale.wholeNumbers = false;
+                sldVisuale.onValueChanged.AddListener(VisualeSpostata);
+                MostraVisualeSalvata();
+            }
+            if (btnVisualeNormale != null && sldVisuale != null)
+                btnVisualeNormale.onClick.AddListener(() => sldVisuale.value = 1f);
         }
 
         private void OnDestroy()
@@ -87,15 +116,28 @@ namespace ToBeChill.Interfaccia.UI
             btnMenu.onClick.RemoveAllListeners();
             btnNascondi.onClick.RemoveAllListeners();
             btnMostra.onClick.RemoveAllListeners();
+            if (sldVisuale != null) sldVisuale.onValueChanged.RemoveAllListeners();
+            if (btnVisualeNormale != null) btnVisualeNormale.onClick.RemoveAllListeners();
+        }
+
+        private void OnDisable()
+        {
+            // Uscendo dalla stanza non si perde l'ultimo valore scelto
+            ApplicaVisuale();
         }
 
         /// <summary>
         /// Ingresso in una stanza. ingressoManuale = true se scelta dal menu: il blocco 2 in quel caso
         /// disattiva gli adattamenti (EntraManualmente), quindi l'interruttore riparte spento.
         /// </summary>
-        public void Apri(Scena nuovaScena, IAzioniSessione azioniSessione, bool webcam, bool ingressoManuale)
+        public void Apri(Scena nuovaScena, IAzioniSessione azioniSessione, bool webcam, bool ingressoManuale,
+            ProfiloUtente profiloUtente = null)
         {
+            ApplicaVisuale();   // un valore ancora in attesa appartiene al profilo precedente
             azioni = azioniSessione;
+            profilo = profiloUtente;
+            // La velocità della visuale è una preferenza dell'utente: si parte da quella del suo profilo
+            if (profilo != null) GuardaIntorno.ImpostaSensibilita(profilo.sensibilitaVisuale);
             webcamAttiva = webcam;
             bool cambioStanza = scena != nuovaScena;
             scena = nuovaScena;
@@ -115,6 +157,8 @@ namespace ToBeChill.Interfaccia.UI
             txtAdattamentoDescrizione.text = webcam
                 ? "La stanza si adatta gradualmente a come ti senti"
                 : "Disponibile con la webcam accesa";
+
+            MostraVisualeSalvata();
 
             // Di default si entra nella stanza senza la scheda davanti: si apre con "Comandi"
             MostraComandi(comandiVisibiliAllIngresso);
@@ -176,8 +220,45 @@ namespace ToBeChill.Interfaccia.UI
 
         private void Update()
         {
+            if (visualeInAttesa.HasValue && Time.unscaledTime >= prossimoInvioVisuale) ApplicaVisuale();
             if (inAttesa.Count == 0 || Time.unscaledTime < prossimoInvio) return;
             InviaInAttesa();
+        }
+
+        // ---------- Velocità della visuale (salvata nel profilo; non passa dal blocco 2 e non va nel registro) ----------
+
+        private void VisualeSpostata(float valore)
+        {
+            visualeInAttesa = valore;
+            AggiornaTestoVisuale(valore);
+        }
+
+        private void ApplicaVisuale()
+        {
+            if (!visualeInAttesa.HasValue) return;
+            GuardaIntorno.ImpostaSensibilita(visualeInAttesa.Value);
+            visualeInAttesa = null;
+            if (profilo != null)
+            {
+                profilo.sensibilitaVisuale = GuardaIntorno.SensibilitaUtente;
+                LocalProfileStore.SalvaProfilo(profilo);
+            }
+            prossimoInvioVisuale = Time.unscaledTime + intervalloInvio;
+        }
+
+        private void MostraVisualeSalvata()
+        {
+            if (sldVisuale == null) return;
+            float salvata = GuardaIntorno.SensibilitaUtente;
+            sldVisuale.SetValueWithoutNotify(salvata);
+            AggiornaTestoVisuale(salvata);
+        }
+
+        private void AggiornaTestoVisuale(float valore)
+        {
+            if (txtVisuale == null) return;
+            string livello = valore < 0.8f ? "Lenta" : valore > 1.25f ? "Veloce" : "Normale";
+            txtVisuale.text = $"{livello} · ×{valore.ToString("0.0", Italiano)}";
         }
 
         private void CursoreSpostato(Parametro parametro, VoceCursore voce, float valore)

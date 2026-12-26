@@ -15,6 +15,10 @@ namespace ToBeChill.Interfaccia.Persistence
 
         // Ticks UTC dell'ultimo accesso (0 = mai registrato, es. profili creati prima di questo campo)
         public long ultimoAccessoTicks;
+
+        // Velocità della visuale nelle stanze scelta da questo utente (1 = normale).
+        // I profili salvati prima di questo campo partono da 1.
+        public float sensibilitaVisuale = 1f;
     }
 
     [Serializable]
@@ -81,7 +85,10 @@ namespace ToBeChill.Interfaccia.Persistence
             string json = File.ReadAllText(PercorsoFile);
             var archivio = JsonUtility.FromJson<ArchivioProfili>(json) ?? new ArchivioProfili();
             foreach (var profilo in archivio.profili)
+            {
                 profilo.stimoliEsclusi = MigraEsclusioni(profilo.stimoliEsclusi);
+                if (profilo.sensibilitaVisuale <= 0f) profilo.sensibilitaVisuale = 1f;
+            }
             return archivio;
         }
 

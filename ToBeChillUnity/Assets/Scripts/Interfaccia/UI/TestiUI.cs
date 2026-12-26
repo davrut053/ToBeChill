@@ -66,6 +66,8 @@ namespace ToBeChill.Interfaccia.UI
             {
                 case "alta_persistente":
                     return "Sembra un momento intenso. Un ambiente tranquillo può aiutarti a rallentare.";
+                case "ipoalta_persistente":
+                    return "Sembra un momento un po' giù di energia. Un ambiente luminoso e sereno può aiutarti a ripartire con calma.";
                 default:
                     return "Potrebbe aiutarti a rilassarti.";
             }

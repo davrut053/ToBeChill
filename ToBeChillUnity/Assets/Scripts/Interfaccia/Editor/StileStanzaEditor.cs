@@ -5,6 +5,7 @@ using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.UI;
 using ToBeChill.Contracts;
+using ToBeChill.Ambienti;
 using ToBeChill.Decisioni;
 using ToBeChill.Interfaccia.Session;
 using ToBeChill.Interfaccia.UI;
@@ -16,7 +17,7 @@ namespace ToBeChill.Interfaccia.EditorTools
 {
     /// <summary>
     /// Crea (o ricrea) Panel_Stanza: la scheda dei comandi dentro la stanza (cursori, adattamento,
-    /// ritorno al menu) e il pulsante per riaprirla. La collega a UIManager e a SessioneUtente.
+    /// velocità della visuale, ritorno al menu) e il pulsante per riaprirla. La collega a UIManager e a SessioneUtente.
     /// Menu: ToBeChill > UI > Crea comandi della stanza. Rieseguibile; passa da Undo.
     /// </summary>
     public static class StileStanzaEditor
@@ -100,6 +101,26 @@ namespace ToBeChill.Interfaccia.EditorTools
                 medium, 16f, TestoCorpo, TextAlignmentOptions.MidlineLeft);
             var tglAdattamento = Interruttore(rigaAdatt);
 
+            Linea(scheda, "Divisore_Visuale", flessibile: false);
+
+            // Velocità della visuale (GuardaIntorno del blocco 4)
+            var visuale = Crea("Visuale", scheda);
+            Verticale(visuale, 8f, TextAnchor.UpperLeft);
+            var testaVisuale = Crea("Etichette", visuale);
+            Orizzontale(testaVisuale, 8f, TextAnchor.MiddleLeft);
+            var nomeVisuale = Testo(testaVisuale, "Txt_Nome", "Velocità della visuale", bold, 18f, TestoEtichetta,
+                TextAlignmentOptions.MidlineLeft);
+            Ottieni<LayoutElement>(nomeVisuale.gameObject).flexibleWidth = 1f;
+            var txtVisuale = Testo(testaVisuale, "Txt_Valore", "Normale · ×1,0", medium, 17f, TestoTenue,
+                TextAlignmentOptions.MidlineRight);
+            var btnVisualeNormale = PulsanteTesto(testaVisuale, "Btn_Normale", "Normale", 16f, TextAlignmentOptions.MidlineRight);
+            var sldVisuale = CreaSlider(visuale);
+            sldVisuale.minValue = GuardaIntorno.SensibilitaMin;
+            sldVisuale.maxValue = GuardaIntorno.SensibilitaMax;
+            sldVisuale.value = 1f;
+            Testo(visuale, "Txt_Aiuto", "Tieni premuto il tasto destro del mouse, o usa le frecce, per guardarti intorno.",
+                medium, 15f, TestoTenue, TextAlignmentOptions.TopLeft);
+
             var txtNota = Testo(scheda, "Txt_Nota", string.Empty, medium, 16f, TestoCorpo, TextAlignmentOptions.TopLeft);
 
             var btnMenu = PulsanteContorno(scheda, "Btn_Menu", "Torna al menu");
@@ -170,6 +191,9 @@ namespace ToBeChill.Interfaccia.EditorTools
             so.FindProperty("gruppoAdattamento").objectReferenceValue = gruppoAdatt;
             so.FindProperty("txtAdattamentoDescrizione").objectReferenceValue = txtDescrizione;
             so.FindProperty("txtNota").objectReferenceValue = txtNota;
+            so.FindProperty("sldVisuale").objectReferenceValue = sldVisuale;
+            so.FindProperty("txtVisuale").objectReferenceValue = txtVisuale;
+            so.FindProperty("btnVisualeNormale").objectReferenceValue = btnVisualeNormale;
             so.FindProperty("comandi").objectReferenceValue = scheda.gameObject;
             so.FindProperty("btnMenu").objectReferenceValue = btnMenu;
             so.FindProperty("btnNascondi").objectReferenceValue = btnNascondi;

@@ -224,7 +224,7 @@ namespace ToBeChill.Interfaccia.UI
                 return;
             }
             MostraSolo(stanzaPanel.gameObject);
-            stanzaPanel.Apri(scena, sessione.Azioni, sessione.WebcamAttiva, ingressoManuale);
+            stanzaPanel.Apri(scena, sessione.Azioni, sessione.WebcamAttiva, ingressoManuale, sessione.Profilo ?? profiloCorrente);
         }
 
         private void GestisciCambiaWebcam(bool accendi)
@@ -278,8 +278,11 @@ namespace ToBeChill.Interfaccia.UI
 
         private void GestisciWebcamInterrotta()
         {
-            const string testo = "La webcam si è interrotta. Controlla che non sia usata da un'altra app e che Windows " +
-                                 "consenta l'accesso alla fotocamera. Intanto prosegui in modalità manuale.";
+            string motivo = sessione != null ? sessione.MotivoInterruzione : null;
+            string testo = motivo != null
+                ? $"La webcam si è fermata. {motivo} Intanto prosegui in modalità manuale."
+                : "La webcam si è interrotta. Controlla che non sia usata da un'altra app e che Windows " +
+                  "consenta l'accesso alla fotocamera. Intanto prosegui in modalità manuale.";
             if (menuPanel != null && menuPanel.gameObject.activeInHierarchy)
             {
                 menuPanel.AggiornaWebcam(false);

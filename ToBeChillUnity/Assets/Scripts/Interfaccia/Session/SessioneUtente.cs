@@ -25,8 +25,7 @@ namespace ToBeChill.Interfaccia.Session
 
         [Header("Blocco 1 · Processo AI")]
         [SerializeField] private GestoreProcessoAI processoAIReale;
-        [Tooltip("Processo finto che conta avvii e arresti: nessuna webcam, nessun Python. " +
-                 "Con il ricevitore vero si può alimentare il segnale con: python contracts/v12/simula.py invia")]
+        [Tooltip("Processo finto che conta avvii e arresti: nessuna webcam, nessun Python.")]
         [SerializeField] private bool usaProcessoFittizio = false;
         [SerializeField] private string host = "127.0.0.1";
         [SerializeField] private int porta = 5055;

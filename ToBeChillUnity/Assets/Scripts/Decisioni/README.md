@@ -29,31 +29,7 @@ Il Blocco 2 riceve via UDP gli indicatori elaborati dal modulo AI (Blocco 1), ve
 - Nessun cambio automatico di stanza senza accettazione. I comandi manuali hanno priorità; la ripresa degli adattamenti richiede riabilitazione esplicita.
 - Durata di transizione scelta nell'implementazione: 6 secondi (intervallo contrattuale 5–10 secondi).
 
-Riferimenti al protocollo in `contracts/LEGGIMI.md` e `contracts/v12/casi.json`. Le firme C# sono in [Contratti.cs](../Contracts/Contratti.cs).
-
-## Test indipendenti da Unity
-
-Prerequisiti: .NET SDK 10 e Python 3 (per il simulatore). Eseguire i comandi dalla radice della repository. Il progetto di test usa Newtonsoft.Json 13.0.3.
-
-```powershell
-dotnet run --project TestsDecisioni/TestsDecisioni.csproj
-dotnet run --project TestsDecisioni/TestsDecisioni.csproj -- funzionali
-dotnet run --project TestsDecisioni/TestsDecisioni.csproj -- pacchetti
-```
-
-Per il test UDP, avviare nel primo terminale:
-
-```powershell
-dotnet run --project TestsDecisioni/TestsDecisioni.csproj -- udp
-```
-
-Quando il listener è pronto, avviare nel secondo terminale:
-
-```powershell
-python contracts/v12/simula.py invia
-```
-
-Per il test della latenza ripetere la procedura usando `-- latenza` al posto di `-- udp`. Non eseguire simultaneamente due listener sulla porta 5055.
+Riferimenti al protocollo in `contracts/LEGGIMI.md`. Le firme C# sono in [Contratti.cs](../Contracts/Contratti.cs).
 
 ## Risultati storici prima della migrazione 1.2 (3 dicembre 2026)
 

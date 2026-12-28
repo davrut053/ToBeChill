@@ -9,8 +9,8 @@ EditorBuildSettings:
     path: Assets/Scenes/GetStarted_Scene.unity
     guid: 6888813f2bd9e4521b9b1343abf0c60f
   - enabled: 1
-    path: Assets/Scenes/Ambienti/ProvaAmbienti.unity
-    guid: 1f6d2e7306522b1439f6662af56fccc3
+    path: Assets/Scripts/Interfaccia/InterfacciaSandbox.unity
+    guid: aae8396cca2728448b998fddaa5fe42b
   - enabled: 1
     path: Assets/Scenes/Ambienti/CieloStellato.unity
     guid: 48b328977c5dd6c4f99c64be72876cf2
